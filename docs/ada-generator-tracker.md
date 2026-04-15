@@ -111,9 +111,14 @@ Current status:
 - current output is usable for review and iteration, but still needs naming,
   type-policy, and golden-file tightening before it should replace handwritten
   raw specs broadly
+- the preprocessor no longer skips `SDL_assert.h`, so `SDL.Raw.Assert` now
+  emits into the manifest and package output
 - `SDL_locale.h` now reaches `SDL.Raw.Locale`, including double-pointer return
   parsing plus config-driven return and member type overrides for
   `SDL_GetPreferredLocales` and `SDL_Locale`
+- `SDL.Raw.Assert` is not golden-ready yet: it still needs override cleanup for
+  macro noise, `const char *` field mapping, and several handwritten naming
+  conventions before it should be added to the checked-in subset
 
 - [x] Emit package prelude and package declaration boilerplate.
 - [x] Emit scalar typedefs as Ada `subtype` declarations where appropriate.

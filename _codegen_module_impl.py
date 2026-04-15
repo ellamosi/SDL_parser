@@ -165,8 +165,6 @@ def parse_file(*args, unit: str, input: str, output: str) -> PreprocessedUnit:
             "-D",
             "SDL_version_h_",  # save us some time and headaches
             "-D",
-            "SDL_assert_h_",  # HACK, remove if we care about assertions eventually; this removes ~1300 lines from output
-            "-D",
             "SDL_hidapi_h_",  # we don't care about this
             # we are not including SDL_stdinc.h, but this is needed
             # the cast to `int` is needed since this is used on enums
