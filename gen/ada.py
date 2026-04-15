@@ -687,6 +687,29 @@ def _render_package_stub(
     return renderer.render()
 
 
+def _package_render_metadata(
+    package_name: str,
+    symbols: list[AdaSymbol],
+    *,
+    all_symbols: list[AdaSymbol],
+) -> dict[str, list[str]]:
+    renderer = _PackageRenderer(
+        package_name=package_name,
+        symbols=symbols,
+        all_symbols=all_symbols,
+    )
+    renderer.render()
+
+    package_withs = sorted(renderer.withs)
+    package_dependencies = sorted(
+        with_name for with_name in package_withs if with_name.startswith("SDL.Raw.")
+    )
+    return {
+        "package_withs": package_withs,
+        "package_dependencies": package_dependencies,
+    }
+
+
 def _write_package_stubs(symbols: list[AdaSymbol]):
     out_dir = "out/ada/src"
     os.makedirs(out_dir, exist_ok=True)
@@ -731,10 +754,27 @@ def _write_manifest(symbols: list[AdaSymbol]):
 
         packages[package_name].append(symbol)
 
+    package_metadata = {
+        package_name: _package_render_metadata(
+            package_name,
+            package_symbols,
+            all_symbols=symbols,
+        )
+        for package_name, package_symbols in sorted(packages.items())
+    }
+
     manifest = {
         "packages": {
             package_name: [asdict(symbol) for symbol in package_symbols]
             for package_name, package_symbols in sorted(packages.items())
+        },
+        "package_withs": {
+            package_name: metadata["package_withs"]
+            for package_name, metadata in package_metadata.items()
+        },
+        "package_dependencies": {
+            package_name: metadata["package_dependencies"]
+            for package_name, metadata in package_metadata.items()
         },
         "support_headers": {
             header: [asdict(symbol) for symbol in header_symbols]

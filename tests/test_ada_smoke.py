@@ -11,6 +11,7 @@ MANIFEST_PATH = ROOT / "out" / "ada" / "ada-manifest.json"
 ACTUAL_DIR = ROOT / "out" / "ada" / "src"
 
 PACKAGE_RE = re.compile(r"^package (SDL\.Raw\.[A-Za-z0-9_]+) is$", re.MULTILINE)
+ALL_WITH_RE = re.compile(r"^with ([A-Za-z0-9_.]+);$", re.MULTILINE)
 WITH_RE = re.compile(r"^with (SDL\.Raw\.[A-Za-z0-9_]+);$", re.MULTILINE)
 
 
@@ -24,6 +25,10 @@ def _load_generated_packages() -> dict[str, Path]:
 
         packages[match.group(1)] = path
     return packages
+
+
+def _package_withs(path: Path) -> list[str]:
+    return ALL_WITH_RE.findall(path.read_text())
 
 
 def _package_dependencies(path: Path) -> list[str]:
@@ -125,6 +130,20 @@ class AdaSmokeTests(unittest.TestCase):
 
         cycle = _find_cycle(graph)
         self.assertIsNone(cycle, msg=f"Generated Ada package dependency cycle: {' -> '.join(cycle or [])}")
+
+    def test_manifest_dependency_metadata_matches_generated_withs(self):
+        manifest = json.loads(MANIFEST_PATH.read_text())
+        package_withs = manifest["package_withs"]
+        package_dependencies = manifest["package_dependencies"]
+
+        for package_name, path in sorted(_load_generated_packages().items()):
+            with self.subTest(package=package_name):
+                actual_withs = sorted(_package_withs(path))
+                self.assertEqual(package_withs[package_name], actual_withs)
+                self.assertEqual(
+                    package_dependencies[package_name],
+                    sorted(with_name for with_name in actual_withs if with_name.startswith("SDL.Raw.")),
+                )
 
     def test_generated_specs_have_no_duplicate_top_level_declarations(self):
         for package_name, path in sorted(_load_generated_packages().items()):

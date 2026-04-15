@@ -129,7 +129,7 @@ Exit criteria:
 
 - [ ] Implement C-to-Ada type classification rules.
 - [x] Implement package-name derivation from header family names.
-- [ ] Implement intra-package and inter-package dependency computation.
+- [x] Implement intra-package and inter-package dependency computation.
 - [x] Implement naming conversion from `SDL_FooBar` to Ada `Foo_Bar`.
 - [ ] Implement support-type reuse rules for shared opaque pointers.
 
@@ -205,6 +205,9 @@ Current status:
   `SDL.Raw.*` dependencies resolve to generated units without cycles, and that
   generated specs do not contain duplicate top-level declarations beyond legal
   incomplete/full type pairs
+- `ada-manifest.json` now carries package-level `with` metadata and raw-package
+  dependency metadata, and that manifest data is checked against the generated
+  specs
 - temp-copy overlay validation against sibling `sdl3ada` now succeeds for the
   first-wave generated specs with `alr -n build`
 
