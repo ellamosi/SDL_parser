@@ -70,7 +70,7 @@ The exact filenames can move, but the split should remain:
 - [ ] Write down the exact raw-layer conventions the generator must follow.
 - [x] List header families that map to first-class `SDL.Raw.*` packages.
 - [x] List support headers that stay internal or require curation.
-- [ ] Define the initial golden subset.
+- [x] Define the initial golden subset.
 
 Exit criteria:
 
@@ -165,8 +165,9 @@ Current status:
 - checked-in diff-based validation now covers `SDL_main.h`, `SDL_time.h`,
   `SDL_properties.h`, `SDL_process.h`, `SDL_locale.h`, `SDL_asyncio.h`, and
   `SDL_assert.h`
+- the first-wave header corpus is now present under `tests/golden/ada/expected`
 
-- [ ] Add expected outputs for the first-wave headers.
+- [x] Add expected outputs for the first-wave headers.
 - [x] Add diff-based validation against checked-in golden files.
 - [ ] Add smoke checks for dependency ordering and duplicate definitions.
 - [ ] Validate generated output inside `sdl3ada`.
