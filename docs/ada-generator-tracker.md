@@ -170,11 +170,13 @@ Current status:
   `SDL.Raw.*` dependencies resolve to generated units without cycles, and that
   generated specs do not contain duplicate top-level declarations beyond legal
   incomplete/full type pairs
+- temp-copy overlay validation against sibling `sdl3ada` now succeeds for the
+  first-wave generated specs with `alr -n build`
 
 - [x] Add expected outputs for the first-wave headers.
 - [x] Add diff-based validation against checked-in golden files.
 - [x] Add smoke checks for dependency ordering and duplicate definitions.
-- [ ] Validate generated output inside `sdl3ada`.
+- [x] Validate generated output inside `sdl3ada`.
 
 Exit criteria:
 
@@ -189,6 +191,10 @@ Validation note:
 - local validation should run `python sdl_parser.py gen.ada` and the Ada test
   suite serially; both write under `out/ada`, and parallel runs can race on
   temporary preprocessor files
+- attempted helper automation for the `sdl3ada` overlay build is currently
+  blocked in this sandbox: when `alr` is launched from nested scripts or
+  Python subprocesses it tries to initialize fresh offline-unavailable Alire
+  state under `/tmp`, while the direct shell workflow succeeds
 
 ### M6: Expand Coverage
 
