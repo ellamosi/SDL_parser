@@ -307,7 +307,11 @@ class _PackageRenderer:
                 member_type = self._use_type(member_override)
             else:
                 member_type = self._map_type(symbol, member.type, context="field")
-            lines.append(f"      {member_name} : {member_type};")
+            default_expr = self._member_default_override(symbol, member.c_name)
+            if default_expr is None:
+                lines.append(f"      {member_name} : {member_type};")
+            else:
+                lines.append(f"      {member_name} : {member_type} := {default_expr};")
 
         lines.extend(["   end record with", "     Convention => C;"])
         return lines
@@ -455,6 +459,17 @@ class _PackageRenderer:
             ADA_CONFIG.get("member_name_overrides", {})
             .get(symbol.c_name, {})
             .get(c_name, c_symbol_to_ada_identifier(c_name))
+        )
+
+    def _member_default_override(
+        self,
+        symbol: AdaSymbol,
+        member_name: str,
+    ) -> str | None:
+        return (
+            ADA_CONFIG.get("member_default_overrides", {})
+            .get(symbol.c_name, {})
+            .get(member_name)
         )
 
     def _map_type(

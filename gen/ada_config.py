@@ -77,6 +77,94 @@ ADA_CONFIG = {
         "SDL_GetAssertionReport": {
             "return_override": "Assert_Data_Access",
         },
+        "SDL_GetAsyncIOSize": {
+            "arg_names": {
+                "asyncio": "Self",
+            },
+            "return_override": "Signed_Sizes",
+        },
+        "SDL_ReadAsyncIO": {
+            "arg_names": {
+                "asyncio": "Self",
+                "ptr": "Buffer",
+                "userdata": "User_Data",
+            },
+            "arg_overrides": {
+                "Offset": "Offsets",
+                "Size": "Sizes",
+                "Queue": "Queue_Access",
+            },
+        },
+        "SDL_WriteAsyncIO": {
+            "arg_names": {
+                "asyncio": "Self",
+                "ptr": "Buffer",
+                "userdata": "User_Data",
+            },
+            "arg_overrides": {
+                "Offset": "Offsets",
+                "Size": "Sizes",
+                "Queue": "Queue_Access",
+            },
+        },
+        "SDL_CloseAsyncIO": {
+            "arg_names": {
+                "asyncio": "Self",
+                "userdata": "User_Data",
+            },
+            "arg_overrides": {
+                "Queue": "Queue_Access",
+            },
+        },
+        "SDL_CreateAsyncIOQueue": {
+            "return_override": "Queue_Access",
+        },
+        "SDL_DestroyAsyncIOQueue": {
+            "arg_names": {
+                "queue": "Self",
+            },
+            "arg_overrides": {
+                "Self": "Queue_Access",
+            },
+        },
+        "SDL_GetAsyncIOResult": {
+            "arg_names": {
+                "queue": "Self",
+                "outcome": "Item",
+            },
+            "arg_overrides": {
+                "Self": "Queue_Access",
+                "Item": "access Outcome",
+            },
+        },
+        "SDL_WaitAsyncIOResult": {
+            "arg_names": {
+                "queue": "Self",
+                "outcome": "Item",
+                "timeoutMS": "Timeout_MS",
+            },
+            "arg_overrides": {
+                "Self": "Queue_Access",
+                "Item": "access Outcome",
+                "Timeout_MS": "Timeout_Milliseconds",
+            },
+        },
+        "SDL_SignalAsyncIOQueue": {
+            "arg_names": {
+                "queue": "Self",
+            },
+            "arg_overrides": {
+                "Self": "Queue_Access",
+            },
+        },
+        "SDL_LoadFileAsync": {
+            "arg_names": {
+                "userdata": "User_Data",
+            },
+            "arg_overrides": {
+                "Queue": "Queue_Access",
+            },
+        },
         "SDL_RunApp": {
             "arg_names": {
                 "argc": "ArgC",
@@ -273,6 +361,10 @@ ADA_CONFIG = {
     },
     "symbol_ada_names": {
         "SDL_AssertState": "Assert_States",
+        "SDL_AsyncIOQueue": "Queue",
+        "SDL_AsyncIOTaskType": "Task_Types",
+        "SDL_AsyncIOResult": "Results",
+        "SDL_AsyncIOOutcome": "Outcome",
         "SDL_AppResult": "App_Results",
         "SDL_AppInit_func": "App_Init_Callback",
         "SDL_AppIterate_func": "App_Iterate_Callback",
@@ -283,13 +375,10 @@ ADA_CONFIG = {
         "SDL_PropertyType": "Property_Types",
         "SDL_CleanupPropertyCallback": "Cleanup_Callback",
         "SDL_EnumeratePropertiesCallback": "Enumerate_Callback",
-        "SDL_AsyncIOTaskType": "AsyncIO_Task_Types",
-        "SDL_AsyncIOResult": "AsyncIO_Results",
         "SDL_ProcessIO": "Process_IO",
         "SDL_DateFormat": "Date_Formats",
         "SDL_TimeFormat": "Time_Formats",
         "SDL_DateTime": "Date_Time",
-        "SDL_AsyncIOOutcome": "AsyncIO_Outcome",
     },
     "enum_literal_names": {
         "SDL_AssertState": {
@@ -298,6 +387,16 @@ ADA_CONFIG = {
             "SDL_ASSERTION_ABORT": "Abort_Assertion",
             "SDL_ASSERTION_IGNORE": "Ignore_Assertion",
             "SDL_ASSERTION_ALWAYS_IGNORE": "Always_Ignore_Assertion",
+        },
+        "SDL_AsyncIOTaskType": {
+            "SDL_ASYNCIO_TASK_READ": "Read_Task",
+            "SDL_ASYNCIO_TASK_WRITE": "Write_Task",
+            "SDL_ASYNCIO_TASK_CLOSE": "Close_Task",
+        },
+        "SDL_AsyncIOResult": {
+            "SDL_ASYNCIO_COMPLETE": "Complete",
+            "SDL_ASYNCIO_FAILURE": "Failure",
+            "SDL_ASYNCIO_CANCELED": "Canceled",
         },
         "SDL_AppResult": {
             "SDL_APP_CONTINUE": "App_Continue",
@@ -394,6 +493,16 @@ ADA_CONFIG = {
         ],
     },
     "package_declarations_after_symbol": {
+        "SDL.Raw.AsyncIO": {
+            "SDL_AsyncIOQueue": [
+                "subtype Offsets is Interfaces.Unsigned_64;",
+                "subtype Sizes is Interfaces.Unsigned_64;",
+                "subtype Signed_Sizes is Interfaces.Integer_64;",
+                "subtype Timeout_Milliseconds is Interfaces.Integer_32;",
+                "Infinite_Timeout : constant Timeout_Milliseconds :=",
+                "  Timeout_Milliseconds (-1);",
+            ],
+        },
         "SDL.Raw.Locale": {
             "SDL_Locale": [
                 "type Locale_Access is access all Locale with",
@@ -417,17 +526,42 @@ ADA_CONFIG = {
         },
     },
     "package_required_withs": {
+        "SDL.Raw.AsyncIO": ["Interfaces"],
         "SDL.Raw.Assert": ["Interfaces.C.Strings"],
         "SDL.Raw.Main": ["Interfaces"],
         "SDL.Raw.Locale": ["Interfaces.C.Pointers", "Interfaces.C.Strings"],
     },
     "member_name_overrides": {
+        "SDL_AsyncIOOutcome": {
+            "asyncio": "Async_IO_Handle",
+            "type": "Task_Type",
+            "userdata": "User_Data",
+        },
         "SDL_AssertData": {
             "linenum": "Line_Number",
             "function": "Function_Name",
         },
     },
+    "member_default_overrides": {
+        "SDL_AsyncIOOutcome": {
+            "asyncio": "null",
+            "type": "Read_Task",
+            "result": "Complete",
+            "buffer": "System.Null_Address",
+            "offset": "0",
+            "bytes_requested": "0",
+            "bytes_transferred": "0",
+            "userdata": "System.Null_Address",
+        },
+    },
     "member_type_overrides": {
+        "SDL_AsyncIOOutcome": {
+            "type": "Task_Types",
+            "result": "Results",
+            "offset": "Offsets",
+            "bytes_requested": "Sizes",
+            "bytes_transferred": "Sizes",
+        },
         "SDL_AssertData": {
             "condition": "CS.chars_ptr",
             "filename": "CS.chars_ptr",
@@ -440,6 +574,24 @@ ADA_CONFIG = {
         },
     },
     "package_symbol_order": {
+        "SDL.Raw.AsyncIO": [
+            "SDL_AsyncIO",
+            "SDL_AsyncIOQueue",
+            "SDL_AsyncIOTaskType",
+            "SDL_AsyncIOResult",
+            "SDL_AsyncIOOutcome",
+            "SDL_AsyncIOFromFile",
+            "SDL_GetAsyncIOSize",
+            "SDL_ReadAsyncIO",
+            "SDL_WriteAsyncIO",
+            "SDL_CloseAsyncIO",
+            "SDL_CreateAsyncIOQueue",
+            "SDL_DestroyAsyncIOQueue",
+            "SDL_GetAsyncIOResult",
+            "SDL_WaitAsyncIOResult",
+            "SDL_SignalAsyncIOQueue",
+            "SDL_LoadFileAsync",
+        ],
         "SDL.Raw.Main": [
             "SDL_main_func",
             "SDL_SetMainReady",

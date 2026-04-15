@@ -121,6 +121,12 @@ Current status:
   differences before it should be added to the checked-in subset
 - member-name overrides are now supported in the Ada renderer, which reduced
   the `SDL.Raw.Assert` diff without adding header-specific generator branches
+- member-default overrides are now supported in the Ada renderer, which let
+  `SDL.Raw.AsyncIO` pick up the handwritten `Outcome` record defaults and
+  package-local scalar aliases without special-case generator logic
+- `SDL.Raw.AsyncIO` now matches the handwritten raw package closely enough for
+  normalized golden comparison; the remaining direct textual diff is generator
+  provenance comments plus harmless formatting differences
 
 - [x] Emit package prelude and package declaration boilerplate.
 - [x] Emit scalar typedefs as Ada `subtype` declarations where appropriate.
@@ -174,6 +180,9 @@ Validation note:
 - local validation must use Python 3.10 or newer; on the current machine
   `python` resolves to 3.14.3 and works, while `/usr/bin/python3` is 3.9.6 and
   fails on existing `match` syntax in `SDL_parser`
+- local validation should run `python sdl_parser.py gen.ada` and the Ada test
+  suite serially; both write under `out/ada`, and parallel runs can race on
+  temporary preprocessor files
 
 ### M6: Expand Coverage
 
