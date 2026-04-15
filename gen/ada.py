@@ -302,7 +302,11 @@ class _PackageRenderer:
         lines = [f"   type {name} is record"]
         for member in symbol.members:
             member_name = c_symbol_to_ada_identifier(member.c_name)
-            member_type = self._map_type(symbol, member.type, context="field")
+            member_override = self._member_type_override(symbol, member.c_name)
+            if member_override is not None:
+                member_type = self._use_type(member_override)
+            else:
+                member_type = self._map_type(symbol, member.type, context="field")
             lines.append(f"      {member_name} : {member_type};")
 
         lines.extend(["   end record with", "     Convention => C;"])
@@ -332,7 +336,7 @@ class _PackageRenderer:
         if symbol.type is None:
             return [self._comment_for_symbol(symbol, reason="Function without type metadata")]
 
-        return_type = self._map_type(symbol, symbol.type, context="return")
+        return_type = self._function_return_type(symbol)
         kind = "procedure" if return_type == "void" else "function"
         params = self._render_params(symbol, symbol.params)
         lines = self._render_signature(
@@ -427,6 +431,24 @@ class _PackageRenderer:
 
         context = "callback_param" if callback_mode else "param"
         return self._map_type(symbol, param.type, context=context)
+
+    def _function_return_type(self, symbol: AdaSymbol) -> str:
+        override = ADA_CONFIG.get("symbol_overrides", {}).get(symbol.c_name, {})
+        if "return_override" in override:
+            return self._use_type(override["return_override"])
+
+        return self._map_type(symbol, symbol.type, context="return")
+
+    def _member_type_override(
+        self,
+        symbol: AdaSymbol,
+        member_name: str,
+    ) -> str | None:
+        return (
+            ADA_CONFIG.get("member_type_overrides", {})
+            .get(symbol.c_name, {})
+            .get(member_name)
+        )
 
     def _map_type(
         self,

@@ -111,6 +111,9 @@ Current status:
 - current output is usable for review and iteration, but still needs naming,
   type-policy, and golden-file tightening before it should replace handwritten
   raw specs broadly
+- `SDL_locale.h` now reaches `SDL.Raw.Locale`, including double-pointer return
+  parsing plus config-driven return and member type overrides for
+  `SDL_GetPreferredLocales` and `SDL_Locale`
 
 - [x] Emit package prelude and package declaration boilerplate.
 - [x] Emit scalar typedefs as Ada `subtype` declarations where appropriate.
@@ -131,8 +134,8 @@ Exit criteria:
 
 ### M4: Override And Overlay Support
 
-- [ ] Add config-driven symbol overrides.
-- [ ] Add config-driven package overrides.
+- [x] Add config-driven symbol overrides.
+- [x] Add config-driven package overrides.
 - [ ] Add support for curated helper snippets or templates.
 - [ ] Add support-header classification for symbols like `SDL_free`.
 - [ ] Add shared opaque-pointer reuse rules for symbols owned by support units.
@@ -153,6 +156,12 @@ Exit criteria:
 
 - golden outputs are stable and explainable
 - generator regressions fail locally and in CI
+
+Validation note:
+
+- local validation must use Python 3.10 or newer; on the current machine
+  `python` resolves to 3.14.3 and works, while `/usr/bin/python3` is 3.9.6 and
+  fails on existing `match` syntax in `SDL_parser`
 
 ### M6: Expand Coverage
 

@@ -28,7 +28,7 @@ class FuncRules:
     function_name: Node
     function_decl: Node
     function_return: Node
-    function_return_ptr: Optional[Node]  # if present, the function returns a pointer
+    function_return_ptr: Optional[Node]  # outer pointer declarator for pointer returns
     function_params: (
         Node  # TODO: do you ever need the whole node or just the named children?
     )

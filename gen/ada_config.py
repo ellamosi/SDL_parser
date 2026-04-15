@@ -137,6 +137,12 @@ ADA_CONFIG = {
                 "userdata": "User_Data",
             }
         },
+        "SDL_GetPreferredLocales": {
+            "arg_names": {
+                "count": "Count",
+            },
+            "return_override": "Locale_Access_Pointers.Pointer",
+        },
         "SDL_CopyProperties": {
             "arg_names": {
                 "src": "Source",
@@ -329,6 +335,20 @@ ADA_CONFIG = {
         ],
     },
     "package_declarations_after_symbol": {
+        "SDL.Raw.Locale": {
+            "SDL_Locale": [
+                "type Locale_Access is access all Locale with",
+                "  Convention => C;",
+                "type Locale_Access_Array is",
+                "  array (C.ptrdiff_t range <>) of aliased Locale_Access",
+                "with Convention => C;",
+                "package Locale_Access_Pointers is new Interfaces.C.Pointers",
+                "  (Index              => C.ptrdiff_t,",
+                "   Element            => Locale_Access,",
+                "   Element_Array      => Locale_Access_Array,",
+                "   Default_Terminator => null);",
+            ],
+        },
         "SDL.Raw.Properties": {
             "SDL_PropertiesID": [
                 "No_Properties : constant ID := 0;",
@@ -339,6 +359,13 @@ ADA_CONFIG = {
     },
     "package_required_withs": {
         "SDL.Raw.Main": ["Interfaces"],
+        "SDL.Raw.Locale": ["Interfaces.C.Pointers", "Interfaces.C.Strings"],
+    },
+    "member_type_overrides": {
+        "SDL_Locale": {
+            "language": "CS.chars_ptr",
+            "country": "CS.chars_ptr",
+        },
     },
     "package_symbol_order": {
         "SDL.Raw.Main": [
