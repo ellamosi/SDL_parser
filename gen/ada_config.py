@@ -71,7 +71,10 @@ ADA_CONFIG = {
                 "style": "Style",
                 "hInst": "Instance",
             },
-            "arg_overrides": {"Name": "CS.chars_ptr"},
+            "arg_overrides": {
+                "Name": "CS.chars_ptr",
+                "Style": "Window_Class_Styles",
+            },
         },
         "SDL_AppInit": {
             "arg_names": {
@@ -118,6 +121,22 @@ ADA_CONFIG = {
                 "name": "Name",
             }
         },
+        "SDL_SetPointerPropertyWithCleanup": {
+            "arg_names": {
+                "props": "Props",
+                "name": "Name",
+                "value": "Value",
+                "cleanup": "Cleanup",
+                "userdata": "User_Data",
+            }
+        },
+        "SDL_EnumerateProperties": {
+            "arg_names": {
+                "props": "Props",
+                "callback": "Callback",
+                "userdata": "User_Data",
+            }
+        },
         "SDL_CopyProperties": {
             "arg_names": {
                 "src": "Source",
@@ -126,6 +145,42 @@ ADA_CONFIG = {
         },
         "SDL_SetStringProperty": {"arg_overrides": {"Value": "CS.chars_ptr"}},
         "SDL_GetStringProperty": {"arg_overrides": {"Default_Value": "CS.chars_ptr"}},
+        "SDL_GetPointerProperty": {
+            "arg_names": {
+                "props": "Props",
+                "name": "Name",
+                "default_value": "Default",
+            }
+        },
+        "SDL_GetStringProperty": {
+            "arg_names": {
+                "props": "Props",
+                "name": "Name",
+                "default_value": "Default",
+            },
+            "arg_overrides": {"Default": "CS.chars_ptr"},
+        },
+        "SDL_GetNumberProperty": {
+            "arg_names": {
+                "props": "Props",
+                "name": "Name",
+                "default_value": "Default",
+            }
+        },
+        "SDL_GetFloatProperty": {
+            "arg_names": {
+                "props": "Props",
+                "name": "Name",
+                "default_value": "Default",
+            }
+        },
+        "SDL_GetBooleanProperty": {
+            "arg_names": {
+                "props": "Props",
+                "name": "Name",
+                "default_value": "Default",
+            }
+        },
         "SDL_ReadProcess": {
             "arg_names": {
                 "process": "Self",
@@ -246,6 +301,113 @@ ADA_CONFIG = {
         "SDL_PROP_PROCESS_STDOUT_POINTER": "Process_Stdout_Property",
         "SDL_PROP_PROCESS_STDERR_POINTER": "Process_Stderr_Property",
         "SDL_PROP_PROCESS_BACKGROUND_BOOLEAN": "Process_Background_Property",
+    },
+    "ignored_symbols": {
+        "SDL_PS2_SKIP_IOP_RESET",
+        "main",
+        "SDL_AppInit",
+        "SDL_AppIterate",
+        "SDL_AppEvent",
+        "SDL_AppQuit",
+        "SDL_main",
+    },
+    "package_scalar_aliases": {
+        "SDL.Raw.Properties": {
+            "Sint64": "Numbers",
+            "float": "Floats",
+        },
+        "SDL.Raw.Time": {
+            "SDL_Time": "Times",
+        },
+    },
+    "package_prelude_declarations": {
+        "SDL.Raw.Main": [
+            "subtype Window_Class_Styles is Interfaces.Unsigned_32;",
+        ],
+        "SDL.Raw.Time": [
+            "subtype Times is Interfaces.Integer_64;",
+        ],
+    },
+    "package_declarations_after_symbol": {
+        "SDL.Raw.Properties": {
+            "SDL_PropertiesID": [
+                "No_Properties : constant ID := 0;",
+                "subtype Numbers is Interfaces.Integer_64;",
+                "subtype Floats is C.C_float;",
+            ],
+        },
+    },
+    "package_required_withs": {
+        "SDL.Raw.Main": ["Interfaces"],
+    },
+    "package_symbol_order": {
+        "SDL.Raw.Main": [
+            "SDL_main_func",
+            "SDL_SetMainReady",
+            "SDL_RunApp",
+            "SDL_EnterAppMainCallbacks",
+            "SDL_RegisterApp",
+            "SDL_UnregisterApp",
+            "SDL_GDKSuspendComplete",
+        ],
+        "SDL.Raw.Properties": [
+            "SDL_PropertiesID",
+            "SDL_PropertyType",
+            "SDL_CleanupPropertyCallback",
+            "SDL_EnumeratePropertiesCallback",
+            "SDL_PROP_NAME_STRING",
+            "SDL_GetGlobalProperties",
+            "SDL_CreateProperties",
+            "SDL_CopyProperties",
+            "SDL_LockProperties",
+            "SDL_UnlockProperties",
+            "SDL_SetPointerPropertyWithCleanup",
+            "SDL_SetPointerProperty",
+            "SDL_SetStringProperty",
+            "SDL_SetNumberProperty",
+            "SDL_SetFloatProperty",
+            "SDL_SetBooleanProperty",
+            "SDL_HasProperty",
+            "SDL_GetPropertyType",
+            "SDL_GetPointerProperty",
+            "SDL_GetStringProperty",
+            "SDL_GetNumberProperty",
+            "SDL_GetFloatProperty",
+            "SDL_GetBooleanProperty",
+            "SDL_ClearProperty",
+            "SDL_EnumerateProperties",
+            "SDL_DestroyProperties",
+        ],
+        "SDL.Raw.Process": [
+            "SDL_Process",
+            "SDL_ProcessIO",
+            "SDL_PROP_PROCESS_CREATE_ARGS_POINTER",
+            "SDL_PROP_PROCESS_CREATE_ENVIRONMENT_POINTER",
+            "SDL_PROP_PROCESS_CREATE_WORKING_DIRECTORY_STRING",
+            "SDL_PROP_PROCESS_CREATE_STDIN_NUMBER",
+            "SDL_PROP_PROCESS_CREATE_STDIN_POINTER",
+            "SDL_PROP_PROCESS_CREATE_STDOUT_NUMBER",
+            "SDL_PROP_PROCESS_CREATE_STDOUT_POINTER",
+            "SDL_PROP_PROCESS_CREATE_STDERR_NUMBER",
+            "SDL_PROP_PROCESS_CREATE_STDERR_POINTER",
+            "SDL_PROP_PROCESS_CREATE_STDERR_TO_STDOUT_BOOLEAN",
+            "SDL_PROP_PROCESS_CREATE_BACKGROUND_BOOLEAN",
+            "SDL_PROP_PROCESS_CREATE_CMDLINE_STRING",
+            "SDL_PROP_PROCESS_PID_NUMBER",
+            "SDL_PROP_PROCESS_STDIN_POINTER",
+            "SDL_PROP_PROCESS_STDOUT_POINTER",
+            "SDL_PROP_PROCESS_STDERR_POINTER",
+            "SDL_PROP_PROCESS_BACKGROUND_BOOLEAN",
+            "SDL_CreateProcess",
+            "SDL_CreateProcessWithProperties",
+            "SDL_GetProcessProperties",
+            "SDL_ReadProcess",
+            "SDL_GetProcessInput",
+            "SDL_GetProcessOutput",
+            "SDL_KillProcess",
+            "SDL_WaitProcess",
+            "SDL_DestroyProcess",
+        ],
     },
     "package_overrides": {
         "SDL.Raw.Main": {"preelaborate": False},

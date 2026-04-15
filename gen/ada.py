@@ -99,10 +99,26 @@ class _PackageRenderer:
             if _package_name_for_symbol(symbol) is not None
         }
         self.withs: set[str] = set()
+        self.order_index = {
+            c_name: index
+            for index, c_name in enumerate(
+                ADA_CONFIG.get("package_symbol_order", {}).get(package_name, [])
+            )
+        }
+        self.declarations_after_symbol = (
+            ADA_CONFIG.get("package_declarations_after_symbol", {}).get(
+                package_name, {}
+            )
+        )
+        for with_name in ADA_CONFIG.get("package_required_withs", {}).get(
+            package_name, []
+        ):
+            self.withs.add(with_name)
 
     def render(self) -> str:
+        ordered_symbols = sorted(self.symbols, key=self._render_sort_key)
         rendered_declarations = []
-        for symbol in self.symbols:
+        for symbol in ordered_symbols:
             declaration = self._render_symbol(symbol)
             if not declaration:
                 continue
@@ -110,6 +126,7 @@ class _PackageRenderer:
             if rendered_declarations:
                 rendered_declarations.append("")
             rendered_declarations.extend(declaration)
+            rendered_declarations.extend(self._declarations_after_symbol(symbol))
 
         standard_withs = sorted(
             with_name
@@ -147,12 +164,18 @@ class _PackageRenderer:
         lines.append(f"package {self.package_name} is")
         if self._package_preelaborate():
             lines.append("   pragma Preelaborate;")
-            if rendered_declarations:
+            if rendered_declarations or self._package_prelude_lines():
                 lines.append("")
 
         rename_lines = self._render_renames()
         if rename_lines:
             lines.extend(rename_lines)
+            if rendered_declarations or self._package_prelude_lines():
+                lines.append("")
+
+        prelude_lines = self._package_prelude_lines()
+        if prelude_lines:
+            lines.extend(prelude_lines)
             if rendered_declarations:
                 lines.append("")
 
@@ -161,10 +184,32 @@ class _PackageRenderer:
         lines.append("")
         return "\n".join(lines)
 
+    def _render_sort_key(self, symbol: AdaSymbol) -> tuple[int, tuple[str, int, str, str]]:
+        return self.order_index.get(symbol.c_name, len(self.order_index)), _symbol_sort_key(
+            symbol
+        )
+
     def _package_preelaborate(self) -> bool:
         package_overrides = ADA_CONFIG.get("package_overrides", {})
         override = package_overrides.get(self.package_name, {})
         return override.get("preelaborate", True)
+
+    def _package_prelude_lines(self) -> list[str]:
+        return [
+            f"   {line}"
+            for line in ADA_CONFIG.get("package_prelude_declarations", {}).get(
+                self.package_name, []
+            )
+        ]
+
+    def _declarations_after_symbol(self, symbol: AdaSymbol) -> list[str]:
+        declarations = self.declarations_after_symbol.get(symbol.c_name, [])
+        if not declarations:
+            return []
+
+        lines = [""]
+        lines.extend(f"   {line}" for line in declarations)
+        return lines
 
     def _render_renames(self) -> list[str]:
         renames = []
@@ -177,6 +222,9 @@ class _PackageRenderer:
         return renames
 
     def _render_symbol(self, symbol: AdaSymbol) -> list[str]:
+        if symbol.c_name in ADA_CONFIG.get("ignored_symbols", set()):
+            return []
+
         match symbol.kind:
             case "alias":
                 return self._render_alias(symbol)
@@ -416,6 +464,17 @@ class _PackageRenderer:
         reused_type = ADA_CONFIG.get("opaque_pointer_reuse", {}).get(ty.base)
         if reused_type is not None and ty.pointer_depth > 0:
             return self._use_type(reused_type)
+
+        package_alias = (
+            ADA_CONFIG.get("package_scalar_aliases", {})
+            .get(self.package_name, {})
+            .get(ty.base)
+        )
+        if package_alias is not None and ty.pointer_depth == 0:
+            return self._use_type(package_alias)
+        if package_alias is not None and ty.pointer_depth == 1:
+            qualifier = "access constant " if ty.const else "access "
+            return self._use_type(f"{qualifier}{package_alias}")
 
         scalar_type = _SCALAR_TYPE_MAP.get(ty.base)
         if scalar_type is not None:

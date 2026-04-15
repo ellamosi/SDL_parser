@@ -1,6 +1,6 @@
 import unittest
 
-from ada_ir import AdaSymbol
+from ada_ir import AdaSymbol, NormalizedType
 from gen.ada import _group_symbols, _render_package_stub
 from gen.ada_config import (
     c_symbol_to_ada_identifier,
@@ -19,6 +19,7 @@ def _symbol(
     header: str,
     line: int = 1,
     value: str | None = None,
+    type_: NormalizedType | None = None,
 ) -> AdaSymbol:
     return AdaSymbol(
         kind=kind,
@@ -26,6 +27,7 @@ def _symbol(
         ada_package_hint=None,
         origin=SourceOrigin(unit="SDL", header=header, line=line),
         value=value,
+        type=type_,
     )
 
 
@@ -124,6 +126,50 @@ class AdaScaffoldTests(unittest.TestCase):
         )
 
         self.assertIn('Name_Property : constant String := "SDL.name";', stub)
+
+    def test_render_package_stub_applies_package_prelude_and_ignores_symbols(self):
+        stub = _render_package_stub(
+            "SDL.Raw.Main",
+            [
+                _symbol(
+                    c_name="SDL_PS2_SKIP_IOP_RESET",
+                    kind="fn_macro",
+                    header="SDL3/SDL_main.h",
+                ),
+                _symbol(
+                    c_name="SDL_main_func",
+                    kind="opaque",
+                    header="SDL3/SDL_main.h",
+                ),
+            ],
+        )
+
+        self.assertIn(
+            "subtype Window_Class_Styles is Interfaces.Unsigned_32;",
+            stub,
+        )
+        self.assertIn("with Interfaces;", stub)
+        self.assertIn("type Main_Function_Object is null record;", stub)
+        self.assertNotIn("Ps_2_Skip_Iop_Reset", stub)
+
+    def test_render_package_stub_inserts_post_alias_declarations(self):
+        stub = _render_package_stub(
+            "SDL.Raw.Properties",
+            [
+                _symbol(
+                    c_name="SDL_PropertiesID",
+                    kind="alias",
+                    header="SDL3/SDL_properties.h",
+                    type_=NormalizedType(raw="Uint32", base="Uint32"),
+                ),
+            ],
+        )
+
+        self.assertIn("subtype ID is Interfaces.Unsigned_32;", stub)
+        self.assertGreater(
+            stub.find("No_Properties : constant ID := 0;"),
+            stub.find("subtype ID is Interfaces.Unsigned_32;"),
+        )
 
 
 if __name__ == "__main__":
