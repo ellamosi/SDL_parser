@@ -1,5 +1,6 @@
 import json
 import os
+import re
 from collections import defaultdict
 from dataclasses import asdict
 
@@ -16,6 +17,7 @@ from gen.ada_config import (
 
 
 _ALL_SYMBOLS: dict[tuple[str, str, str, int], AdaSymbol] = {}
+_INTEGER_SUFFIX_RE = re.compile(r"(?i)([0-9a-fx]+)[uUlL]+$")
 _SCALAR_TYPE_MAP = {
     "bool": "CE.bool",
     "char": "C.char",
@@ -234,6 +236,8 @@ class _PackageRenderer:
                 return self._render_alias(symbol)
             case "enum":
                 return self._render_enum(symbol)
+            case "bitflag":
+                return self._render_bitflag(symbol)
             case "opaque":
                 return self._render_opaque(symbol)
             case "struct":
@@ -284,6 +288,41 @@ class _PackageRenderer:
             value = entry.value if entry.value is not None else str(index)
             suffix = "," if index + 1 < len(symbol.entries) else ");"
             lines.append(f"      {literal_name} => {value}{suffix}")
+
+        return lines
+
+    def _render_bitflag(self, symbol: AdaSymbol) -> list[str]:
+        if symbol.type is None:
+            return [self._comment_for_symbol(symbol, reason="Bitflag without type metadata")]
+
+        policy = ADA_CONFIG.get("bitflag_policy", {}).get(
+            "default",
+            "integer_subtype_and_constants",
+        )
+        if policy != "integer_subtype_and_constants":
+            return [self._comment_for_symbol(symbol, reason=f"Unsupported bitflag policy {policy!r}")]
+
+        name = self._symbol_name(symbol)
+        target = self._map_type(symbol, symbol.type, context="alias")
+        lines = [f"   subtype {name} is {target};"]
+        entry_names = {
+            entry.c_name: self._bitflag_entry_name(symbol, entry.c_name)
+            for entry in symbol.entries
+        }
+
+        for entry in symbol.entries:
+            expression = self._bitflag_expression(symbol, entry.value, entry_names)
+            lines.append("")
+            if expression is None:
+                lines.append(
+                    f"   -- Unhandled bitflag value: {entry_names[entry.c_name]}"
+                    f" => {entry.c_name} = {entry.value}"
+                )
+                continue
+
+            lines.append(
+                f"   {entry_names[entry.c_name]} : constant {name} := {expression};"
+            )
 
         return lines
 
@@ -481,6 +520,62 @@ class _PackageRenderer:
             .get(member_name)
         )
 
+    def _bitflag_entry_name(self, symbol: AdaSymbol, c_name: str) -> str:
+        return (
+            ADA_CONFIG.get("bitflag_constant_names", {})
+            .get(symbol.c_name, {})
+            .get(c_name, c_symbol_to_ada_identifier(c_name))
+        )
+
+    def _bitflag_expression(
+        self,
+        symbol: AdaSymbol,
+        value: str | None,
+        entry_names: dict[str, str],
+    ) -> str | None:
+        if value is None:
+            return None
+
+        text = value.strip()
+        if not text:
+            return None
+
+        while text.startswith("(") and text.endswith(")") and self._balanced_parens(text[1:-1]):
+            text = text[1:-1].strip()
+
+        if "|" in text:
+            parts = self._split_top_level(text, "|")
+            normalized_parts = [
+                self._bitflag_expression(symbol, part, entry_names)
+                for part in parts
+            ]
+            if any(part is None for part in normalized_parts):
+                return None
+            return " or ".join(normalized_parts)
+
+        if "<<" in text:
+            parts = self._split_top_level(text, "<<")
+            if len(parts) != 2:
+                return None
+
+            left = self._normalize_numeric_literal(parts[0].strip())
+            right = self._normalize_numeric_literal(parts[1].strip())
+            if left is None or right is None or left != "1":
+                return None
+
+            return f"2 ** {right}"
+
+        if "(" in text or ")" in text:
+            return None
+
+        if text in entry_names:
+            return entry_names[text]
+
+        if text.startswith("SDL_"):
+            return c_symbol_to_ada_identifier(text)
+
+        return self._normalize_numeric_literal(text)
+
     def _param_mode(
         self,
         symbol: AdaSymbol,
@@ -512,6 +607,55 @@ class _PackageRenderer:
             return ""
 
         return mode if mode.endswith(" ") else f"{mode} "
+
+    def _normalize_numeric_literal(self, text: str) -> str | None:
+        literal = text.strip()
+        if not literal:
+            return None
+
+        suffix_match = _INTEGER_SUFFIX_RE.fullmatch(literal)
+        if suffix_match is not None:
+            literal = suffix_match.group(1)
+
+        if literal.lower().startswith("0x"):
+            return f"16#{literal[2:].upper()}#"
+
+        if literal.isdigit():
+            return literal
+
+        return None
+
+    def _balanced_parens(self, text: str) -> bool:
+        depth = 0
+        for char in text:
+            if char == "(":
+                depth += 1
+            elif char == ")":
+                depth -= 1
+                if depth < 0:
+                    return False
+        return depth == 0
+
+    def _split_top_level(self, text: str, operator: str) -> list[str]:
+        parts = []
+        depth = 0
+        start = 0
+        index = 0
+        while index < len(text):
+            char = text[index]
+            if char == "(":
+                depth += 1
+            elif char == ")":
+                depth -= 1
+            elif depth == 0 and text.startswith(operator, index):
+                parts.append(text[start:index].strip())
+                index += len(operator)
+                start = index
+                continue
+            index += 1
+
+        parts.append(text[start:].strip())
+        return parts
 
     def _map_type(
         self,

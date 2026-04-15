@@ -156,6 +156,10 @@ Current status:
 - member-default overrides are now supported in the Ada renderer, which let
   `SDL.Raw.AsyncIO` pick up the handwritten `Outcome` record defaults and
   package-local scalar aliases without special-case generator logic
+- bitflags now emit as integer subtypes plus typed constants for safe literal,
+  shift, and intra-flag `or` expressions; macro-driven flag values still fall
+  back to explicit unhandled comments until there is support for curated macro
+  expansion or overrides
 - `SDL.Raw.AsyncIO` now matches the handwritten raw package closely enough for
   normalized golden comparison; the remaining direct textual diff is generator
   provenance comments plus harmless formatting differences

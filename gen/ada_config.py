@@ -690,6 +690,7 @@ ADA_CONFIG = {
     "package_overrides": {
         "SDL.Raw.Main": {"preelaborate": False},
     },
+    "bitflag_constant_names": {},
     "bitflag_policy": {
         "default": "integer_subtype_and_constants",
         "enum_allowlist": set(),

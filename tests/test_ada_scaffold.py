@@ -1,6 +1,6 @@
 import unittest
 
-from ada_ir import AdaSymbol, NormalizedType
+from ada_ir import AdaSymbol, IRValueEntry, NormalizedType
 from gen.ada import _group_symbols, _render_package_stub
 from gen.ada_config import (
     c_symbol_to_ada_identifier,
@@ -20,6 +20,7 @@ def _symbol(
     line: int = 1,
     value: str | None = None,
     type_: NormalizedType | None = None,
+    entries: list[IRValueEntry] | None = None,
 ) -> AdaSymbol:
     return AdaSymbol(
         kind=kind,
@@ -28,6 +29,7 @@ def _symbol(
         origin=SourceOrigin(unit="SDL", header=header, line=line),
         value=value,
         type=type_,
+        entries=entries or [],
     )
 
 
@@ -169,6 +171,52 @@ class AdaScaffoldTests(unittest.TestCase):
         self.assertGreater(
             stub.find("No_Properties : constant ID := 0;"),
             stub.find("subtype ID is Interfaces.Unsigned_32;"),
+        )
+
+    def test_render_package_stub_emits_bitflag_subtype_and_safe_constants(self):
+        stub = _render_package_stub(
+            "SDL.Raw.Init",
+            [
+                _symbol(
+                    c_name="SDL_InitFlags",
+                    kind="bitflag",
+                    header="SDL3/SDL_init.h",
+                    type_=NormalizedType(raw="Uint32", base="Uint32"),
+                    entries=[
+                        IRValueEntry(c_name="SDL_INIT_AUDIO", value="0x00000010u"),
+                        IRValueEntry(c_name="SDL_INIT_VIDEO", value="(1u << 5)"),
+                    ],
+                ),
+            ],
+        )
+
+        self.assertIn("subtype Init_Flags is Interfaces.Unsigned_32;", stub)
+        self.assertIn("Init_Audio : constant Init_Flags := 16#00000010#;", stub)
+        self.assertIn("Init_Video : constant Init_Flags := 2 ** 5;", stub)
+
+    def test_render_package_stub_comments_unsupported_bitflag_expressions(self):
+        stub = _render_package_stub(
+            "SDL.Raw.Mouse",
+            [
+                _symbol(
+                    c_name="SDL_MouseButtonFlags",
+                    kind="bitflag",
+                    header="SDL3/SDL_mouse.h",
+                    type_=NormalizedType(raw="Uint32", base="Uint32"),
+                    entries=[
+                        IRValueEntry(
+                            c_name="SDL_BUTTON_LMASK",
+                            value="SDL_BUTTON_MASK(SDL_BUTTON_LEFT)",
+                        ),
+                    ],
+                ),
+            ],
+        )
+
+        self.assertIn("subtype Mouse_Button_Flags is Interfaces.Unsigned_32;", stub)
+        self.assertIn(
+            "-- Unhandled bitflag value: Button_Lmask",
+            stub,
         )
 
 
