@@ -127,11 +127,18 @@ Exit criteria:
 
 ### M2: Ada Type And Package Model
 
+Current status:
+
+- shared opaque-pointer reuse is now covered for `SDL_IOStream*` via the
+  config-driven `opaque_pointer_reuse` mapping to
+  `SDL.C_Pointers.IO_Stream_Pointer`, with scaffold coverage for both return
+  and parameter positions
+
 - [ ] Implement C-to-Ada type classification rules.
 - [x] Implement package-name derivation from header family names.
 - [x] Implement intra-package and inter-package dependency computation.
 - [x] Implement naming conversion from `SDL_FooBar` to Ada `Foo_Bar`.
-- [ ] Implement support-type reuse rules for shared opaque pointers.
+- [x] Implement support-type reuse rules for shared opaque pointers.
 
 Exit criteria:
 
@@ -194,7 +201,7 @@ Exit criteria:
 - [x] Add config-driven package overrides.
 - [ ] Add support for curated helper snippets or templates.
 - [ ] Add support-header classification for symbols like `SDL_free`.
-- [ ] Add shared opaque-pointer reuse rules for symbols owned by support units.
+- [x] Add shared opaque-pointer reuse rules for symbols owned by support units.
 
 Exit criteria:
 

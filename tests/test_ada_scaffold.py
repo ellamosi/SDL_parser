@@ -1,6 +1,6 @@
 import unittest
 
-from ada_ir import AdaSymbol, IRValueEntry, NormalizedType
+from ada_ir import AdaSymbol, IRParam, IRValueEntry, NormalizedType
 from gen.ada import _group_symbols, _render_package_stub
 from gen.ada_config import (
     c_symbol_to_ada_identifier,
@@ -20,6 +20,7 @@ def _symbol(
     line: int = 1,
     value: str | None = None,
     type_: NormalizedType | None = None,
+    params: list[IRParam] | None = None,
     entries: list[IRValueEntry] | None = None,
 ) -> AdaSymbol:
     return AdaSymbol(
@@ -29,6 +30,7 @@ def _symbol(
         origin=SourceOrigin(unit="SDL", header=header, line=line),
         value=value,
         type=type_,
+        params=params or [],
         entries=entries or [],
     )
 
@@ -341,6 +343,72 @@ class AdaScaffoldTests(unittest.TestCase):
 
         self.assertNotIn("Cacheline_Size : constant", stub)
         self.assertIn("-- Multiple const variants: const Cacheline_Size", stub)
+
+    def test_render_package_stub_reuses_shared_opaque_support_pointer(self):
+        stub = _render_package_stub(
+            "SDL.Raw.Process",
+            [
+                _symbol(
+                    c_name="SDL_Process",
+                    kind="opaque",
+                    header="SDL3/SDL_process.h",
+                ),
+                _symbol(
+                    c_name="SDL_GetProcessInput",
+                    kind="function",
+                    header="SDL3/SDL_process.h",
+                    type_=NormalizedType(
+                        raw="SDL_IOStream*",
+                        base="SDL_IOStream",
+                        pointer_depth=1,
+                    ),
+                    params=[
+                        IRParam(
+                            c_name="self",
+                            type=NormalizedType(
+                                raw="SDL_Process*",
+                                base="SDL_Process",
+                                pointer_depth=1,
+                            ),
+                        )
+                    ],
+                ),
+                _symbol(
+                    c_name="SDL_SetProcessInput",
+                    kind="function",
+                    header="SDL3/SDL_process.h",
+                    type_=NormalizedType(raw="void", base="void"),
+                    params=[
+                        IRParam(
+                            c_name="self",
+                            type=NormalizedType(
+                                raw="SDL_Process*",
+                                base="SDL_Process",
+                                pointer_depth=1,
+                            ),
+                        ),
+                        IRParam(
+                            c_name="stream",
+                            type=NormalizedType(
+                                raw="SDL_IOStream*",
+                                base="SDL_IOStream",
+                                pointer_depth=1,
+                            ),
+                        ),
+                    ],
+                ),
+            ],
+        )
+
+        self.assertIn("with SDL.C_Pointers;", stub)
+        self.assertIn(
+            "(Self : in Process_Access) return SDL.C_Pointers.IO_Stream_Pointer",
+            stub,
+        )
+        self.assertIn(
+            "Stream : in SDL.C_Pointers.IO_Stream_Pointer",
+            stub,
+        )
 
 
 if __name__ == "__main__":
