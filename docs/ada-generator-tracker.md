@@ -40,6 +40,41 @@ The Ada work is considered usable when all of the following are true:
 - golden test corpus for representative SDL headers
 - overlay mechanism for non-derivable helpers and curated support symbols
 
+## Raw-Layer Conventions
+
+The generated thin layer should follow these conventions unless an explicit
+override says otherwise:
+
+- one Ada spec per SDL header family under `SDL.Raw.*`
+- generated specs remain thin imports only; ownership, allocation policy,
+  exceptions, and higher-level wrappers stay out of the raw layer
+- package `with` clauses are emitted before the package declaration, with
+  non-`SDL.*` units before `SDL.Raw.*` units
+- package-local renames use short aliases only where they materially simplify
+  the spec, such as `C`, `CE`, and `CS`
+- `SDL_FooBar` names map to Ada identifiers like `Foo_Bar`, but
+  `sdl3ada`-specific overrides take precedence where the handwritten raw layer
+  already established stable names
+- scalar typedefs become Ada `subtype` declarations where the target type is
+  already representable in the thin layer
+- opaque C types become `*_Object` plus `*_Access` pairs, unless a shared raw
+  pointer type is explicitly reused
+- C enums become Ada enums with representation clauses and C convention
+- structs remain C-convention records with field-level overrides for curated
+  names, types, and default expressions where the handwritten raw layer
+  already depends on them
+- imported functions and procedures keep C names in `External_Name` and use
+  Ada parameter names shaped to match the established raw layer where possible
+- `const char *` results and curated string fields use `Interfaces.C.Strings`
+  pointer types instead of raw addresses when that matches the existing thin
+  layer
+- property macros stay as Ada string constants in the raw package that owns
+  them
+- generated banner comments may describe provenance, but the spec should remain
+  compilable in `sdl3ada` without post-processing
+- cases that are not mechanically derivable should be expressed through data
+  overrides or small overlays, not scattered generator conditionals
+
 ## Current Constraints
 
 - the current parser preprocesses `SDL.h` into a merged translation unit
@@ -67,7 +102,7 @@ The exact filenames can move, but the split should remain:
 
 ### M0: Freeze Target Shape
 
-- [ ] Write down the exact raw-layer conventions the generator must follow.
+- [x] Write down the exact raw-layer conventions the generator must follow.
 - [x] List header families that map to first-class `SDL.Raw.*` packages.
 - [x] List support headers that stay internal or require curation.
 - [x] Define the initial golden subset.
