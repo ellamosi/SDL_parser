@@ -12,6 +12,8 @@ To run the project you need Python>=3.10. Dependencies can be acquired with
 pip install -r requirements.txt
 ```
 
+If you use `asdf`, this repo pins Python in [`.tool-versions`](./.tool-versions). Run `asdf install` once before installing dependencies so the `python` and `pip` shims resolve correctly.
+
 Also, before you can run the script, you need to edit `PATH_BY_UNIT` in [setup.py](./setup.py) to choose the units you want to parse (or else the script will fail). The file contains default paths for each unit but you can edit them as you see fit. Furthermore, you can edit `SDL_ROOT` which is the common path where all your SDL headers reside, relative to the project's root. All that's left is to pick a generator and run `py sdl_parser.py gen.<generator-file-name> --<args>=<values>` (eg. `py sdl_parser.py gen.cpp --module="sdl.{ext}"` for C++ bindings) and have your bindings generated in `out/<generator-file-name>/`.
 
 ## Constructs
