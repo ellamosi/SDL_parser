@@ -73,8 +73,110 @@ ADA_CONFIG = {
             },
             "arg_overrides": {"Name": "CS.chars_ptr"},
         },
+        "SDL_AppInit": {
+            "arg_names": {
+                "appstate": "App_State",
+                "argc": "ArgC",
+                "argv": "ArgV",
+            }
+        },
+        "SDL_AppIterate": {"arg_names": {"appstate": "App_State"}},
+        "SDL_AppEvent": {
+            "arg_names": {
+                "appstate": "App_State",
+                "event": "Event",
+            }
+        },
+        "SDL_AppQuit": {
+            "arg_names": {
+                "appstate": "App_State",
+                "result": "Result",
+            }
+        },
+        "SDL_main": {
+            "arg_names": {
+                "argc": "ArgC",
+                "argv": "ArgV",
+            }
+        },
+        "SDL_main_func": {
+            "arg_names": {
+                "argc": "ArgC",
+                "argv": "ArgV",
+            }
+        },
+        "SDL_CleanupPropertyCallback": {
+            "arg_names": {
+                "userdata": "User_Data",
+                "value": "Value",
+            }
+        },
+        "SDL_EnumeratePropertiesCallback": {
+            "arg_names": {
+                "userdata": "User_Data",
+                "props": "Props",
+                "name": "Name",
+            }
+        },
+        "SDL_CopyProperties": {
+            "arg_names": {
+                "src": "Source",
+                "dst": "Destination",
+            }
+        },
         "SDL_SetStringProperty": {"arg_overrides": {"Value": "CS.chars_ptr"}},
         "SDL_GetStringProperty": {"arg_overrides": {"Default_Value": "CS.chars_ptr"}},
+        "SDL_ReadProcess": {
+            "arg_names": {
+                "process": "Self",
+                "datasize": "Data_Size",
+                "exitcode": "Exit_Code",
+            }
+        },
+        "SDL_GetProcessProperties": {"arg_names": {"process": "Self"}},
+        "SDL_GetProcessInput": {"arg_names": {"process": "Self"}},
+        "SDL_GetProcessOutput": {"arg_names": {"process": "Self"}},
+        "SDL_KillProcess": {"arg_names": {"process": "Self", "force": "Force"}},
+        "SDL_WaitProcess": {
+            "arg_names": {
+                "process": "Self",
+                "block": "Block",
+                "exitcode": "Exit_Code",
+            }
+        },
+        "SDL_DestroyProcess": {"arg_names": {"process": "Self"}},
+        "SDL_GetDateTimeLocalePreferences": {
+            "arg_names": {
+                "dateFormat": "Date_Format",
+                "timeFormat": "Time_Format",
+            }
+        },
+        "SDL_TimeToDateTime": {
+            "arg_names": {
+                "ticks": "Ticks",
+                "dt": "DT",
+                "localTime": "Local_Time",
+            }
+        },
+        "SDL_DateTimeToTime": {
+            "arg_names": {
+                "dt": "DT",
+                "ticks": "Ticks",
+            }
+        },
+        "SDL_TimeToWindows": {
+            "arg_names": {
+                "ticks": "Ticks",
+                "dwLowDateTime": "Low_Date_Time",
+                "dwHighDateTime": "High_Date_Time",
+            }
+        },
+        "SDL_TimeFromWindows": {
+            "arg_names": {
+                "dwLowDateTime": "Low_Date_Time",
+                "dwHighDateTime": "High_Date_Time",
+            }
+        },
     },
     "symbol_ada_names": {
         "SDL_AppResult": "App_Results",
@@ -124,6 +226,26 @@ ADA_CONFIG = {
             "SDL_PROPERTY_TYPE_FLOAT": "Float_Type",
             "SDL_PROPERTY_TYPE_BOOLEAN": "Boolean_Type",
         },
+    },
+    "property_ada_names": {
+        "SDL_PROP_NAME_STRING": "Name_Property",
+        "SDL_PROP_PROCESS_CREATE_ARGS_POINTER": "Process_Create_Args_Property",
+        "SDL_PROP_PROCESS_CREATE_ENVIRONMENT_POINTER": "Process_Create_Environment_Property",
+        "SDL_PROP_PROCESS_CREATE_WORKING_DIRECTORY_STRING": "Process_Create_Working_Directory_Property",
+        "SDL_PROP_PROCESS_CREATE_STDIN_NUMBER": "Process_Create_Stdin_Property",
+        "SDL_PROP_PROCESS_CREATE_STDIN_POINTER": "Process_Create_Stdin_Source_Property",
+        "SDL_PROP_PROCESS_CREATE_STDOUT_NUMBER": "Process_Create_Stdout_Property",
+        "SDL_PROP_PROCESS_CREATE_STDOUT_POINTER": "Process_Create_Stdout_Source_Property",
+        "SDL_PROP_PROCESS_CREATE_STDERR_NUMBER": "Process_Create_Stderr_Property",
+        "SDL_PROP_PROCESS_CREATE_STDERR_POINTER": "Process_Create_Stderr_Source_Property",
+        "SDL_PROP_PROCESS_CREATE_STDERR_TO_STDOUT_BOOLEAN": "Process_Create_Stderr_To_Stdout_Property",
+        "SDL_PROP_PROCESS_CREATE_BACKGROUND_BOOLEAN": "Process_Create_Background_Property",
+        "SDL_PROP_PROCESS_CREATE_CMDLINE_STRING": "Process_Create_Command_Line_Property",
+        "SDL_PROP_PROCESS_PID_NUMBER": "Process_PID_Property",
+        "SDL_PROP_PROCESS_STDIN_POINTER": "Process_Stdin_Property",
+        "SDL_PROP_PROCESS_STDOUT_POINTER": "Process_Stdout_Property",
+        "SDL_PROP_PROCESS_STDERR_POINTER": "Process_Stderr_Property",
+        "SDL_PROP_PROCESS_BACKGROUND_BOOLEAN": "Process_Background_Property",
     },
     "package_overrides": {
         "SDL.Raw.Main": {"preelaborate": False},

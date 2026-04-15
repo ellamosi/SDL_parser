@@ -110,6 +110,21 @@ class AdaScaffoldTests(unittest.TestCase):
         self.assertIn("type Process_Access is access all Process_Object", stub)
         self.assertIn("end SDL.Raw.Process;", stub)
 
+    def test_render_package_stub_uses_property_name_overrides(self):
+        stub = _render_package_stub(
+            "SDL.Raw.Properties",
+            [
+                _symbol(
+                    c_name="SDL_PROP_NAME_STRING",
+                    kind="property",
+                    header="SDL3/SDL_properties.h",
+                    value='"SDL.name"',
+                )
+            ],
+        )
+
+        self.assertIn('Name_Property : constant String := "SDL.name";', stub)
+
 
 if __name__ == "__main__":
     unittest.main()

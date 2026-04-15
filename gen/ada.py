@@ -500,6 +500,10 @@ class _PackageRenderer:
         return c_symbol_to_ada_identifier(suffix)
 
     def _property_name(self, symbol: AdaSymbol) -> str:
+        property_names = ADA_CONFIG.get("property_ada_names", {})
+        if symbol.c_name in property_names:
+            return property_names[symbol.c_name]
+
         raw_name = symbol.c_name
         if raw_name.startswith("SDL_PROP_"):
             raw_name = raw_name[len("SDL_PROP_") :]
