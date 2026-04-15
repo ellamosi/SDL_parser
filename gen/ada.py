@@ -212,6 +212,10 @@ class _PackageRenderer:
         return lines
 
     def _render_renames(self) -> list[str]:
+        configured = ADA_CONFIG.get("package_renames", {}).get(self.package_name)
+        if configured is not None:
+            return [f"   {line}" for line in configured]
+
         renames = []
         if "Interfaces.C" in self.withs:
             renames.append("   package C renames Interfaces.C;")
@@ -411,7 +415,12 @@ class _PackageRenderer:
                 param=param,
                 callback_mode=callback_mode,
             )
-            mode = "" if param_type.startswith("access ") else "in "
+            mode = self._param_mode(
+                symbol,
+                param_name=param_name,
+                c_name=param.c_name,
+                param_type=param_type,
+            )
             rendered.append(f"{param_name} : {mode}{param_type};")
 
         if rendered:
@@ -471,6 +480,38 @@ class _PackageRenderer:
             .get(symbol.c_name, {})
             .get(member_name)
         )
+
+    def _param_mode(
+        self,
+        symbol: AdaSymbol,
+        *,
+        param_name: str,
+        c_name: str | None,
+        param_type: str,
+    ) -> str:
+        override = ADA_CONFIG.get("symbol_overrides", {}).get(symbol.c_name, {})
+        param_modes = override.get("param_modes", {})
+
+        if param_name in param_modes:
+            return self._normalize_param_mode(param_modes[param_name])
+
+        if c_name is not None and c_name in param_modes:
+            return self._normalize_param_mode(param_modes[c_name])
+
+        default_mode = override.get("default_param_mode")
+        if default_mode is not None:
+            return self._normalize_param_mode(default_mode)
+
+        if param_type.startswith("access "):
+            return ""
+
+        return "in "
+
+    def _normalize_param_mode(self, mode: str) -> str:
+        if mode == "":
+            return ""
+
+        return mode if mode.endswith(" ") else f"{mode} "
 
     def _map_type(
         self,
@@ -568,7 +609,15 @@ class _PackageRenderer:
                 stripped = stripped[len(prefix) :]
                 break
 
-        if stripped.startswith("Interfaces."):
+        if stripped.startswith("Interfaces.C.Extensions."):
+            self.withs.add("Interfaces.C.Extensions")
+        elif stripped.startswith("Interfaces.C.Strings."):
+            self.withs.add("Interfaces.C.Strings")
+        elif stripped.startswith("Interfaces.C.Pointers."):
+            self.withs.add("Interfaces.C.Pointers")
+        elif stripped.startswith("Interfaces.C."):
+            self.withs.add("Interfaces.C")
+        elif stripped.startswith("Interfaces."):
             self.withs.add("Interfaces")
         elif stripped.startswith("C."):
             self.withs.add("Interfaces.C")

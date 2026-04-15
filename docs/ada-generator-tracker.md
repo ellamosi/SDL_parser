@@ -116,9 +116,6 @@ Current status:
 - `SDL_locale.h` now reaches `SDL.Raw.Locale`, including double-pointer return
   parsing plus config-driven return and member type overrides for
   `SDL_GetPreferredLocales` and `SDL_Locale`
-- `SDL.Raw.Assert` is not golden-ready yet: it still needs override cleanup for
-  declaration ordering, parameter-mode policy, and package-rename/style
-  differences before it should be added to the checked-in subset
 - member-name overrides are now supported in the Ada renderer, which reduced
   the `SDL.Raw.Assert` diff without adding header-specific generator branches
 - member-default overrides are now supported in the Ada renderer, which let
@@ -127,6 +124,9 @@ Current status:
 - `SDL.Raw.AsyncIO` now matches the handwritten raw package closely enough for
   normalized golden comparison; the remaining direct textual diff is generator
   provenance comments plus harmless formatting differences
+- package-specific rename control and parameter-mode overrides are now
+  supported in the Ada renderer, which brought `SDL.Raw.Assert` into
+  normalized-match territory without adding hardcoded Assert branches
 
 - [x] Emit package prelude and package declaration boilerplate.
 - [x] Emit scalar typedefs as Ada `subtype` declarations where appropriate.

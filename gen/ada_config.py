@@ -46,6 +46,7 @@ ADA_CONFIG = {
     },
     "symbol_overrides": {
         "SDL_AssertionHandler": {
+            "default_param_mode": "",
             "arg_names": {
                 "userdata": "User_Data",
             },
@@ -54,6 +55,7 @@ ADA_CONFIG = {
             },
         },
         "SDL_ReportAssertion": {
+            "default_param_mode": "",
             "arg_names": {
                 "func": "Function_Name",
                 "file": "File_Name",
@@ -478,13 +480,6 @@ ADA_CONFIG = {
         },
     },
     "package_prelude_declarations": {
-        "SDL.Raw.Assert": [
-            "type Assert_Data;",
-            "type Assert_Data_Access is access constant Assert_Data with",
-            "  Convention => C;",
-            "type Mutable_Assert_Data_Access is access all Assert_Data with",
-            "  Convention => C;",
-        ],
         "SDL.Raw.Main": [
             "subtype Window_Class_Styles is Interfaces.Unsigned_32;",
         ],
@@ -493,6 +488,15 @@ ADA_CONFIG = {
         ],
     },
     "package_declarations_after_symbol": {
+        "SDL.Raw.Assert": {
+            "SDL_AssertState": [
+                "type Assert_Data;",
+                "type Assert_Data_Access is access constant Assert_Data with",
+                "  Convention => C;",
+                "type Mutable_Assert_Data_Access is access all Assert_Data with",
+                "  Convention => C;",
+            ],
+        },
         "SDL.Raw.AsyncIO": {
             "SDL_AsyncIOQueue": [
                 "subtype Offsets is Interfaces.Unsigned_64;",
@@ -531,6 +535,12 @@ ADA_CONFIG = {
         "SDL.Raw.Main": ["Interfaces"],
         "SDL.Raw.Locale": ["Interfaces.C.Pointers", "Interfaces.C.Strings"],
     },
+    "package_renames": {
+        "SDL.Raw.Assert": [
+            "package C renames Interfaces.C;",
+            "package CS renames Interfaces.C.Strings;",
+        ],
+    },
     "member_name_overrides": {
         "SDL_AsyncIOOutcome": {
             "asyncio": "Async_IO_Handle",
@@ -538,8 +548,13 @@ ADA_CONFIG = {
             "userdata": "User_Data",
         },
         "SDL_AssertData": {
+            "always_ignore": "Always_Ignore",
+            "trigger_count": "Trigger_Count",
+            "condition": "Condition",
+            "filename": "Filename",
             "linenum": "Line_Number",
             "function": "Function_Name",
+            "next": "Next",
         },
     },
     "member_default_overrides": {
@@ -563,6 +578,7 @@ ADA_CONFIG = {
             "bytes_transferred": "Sizes",
         },
         "SDL_AssertData": {
+            "always_ignore": "Interfaces.C.Extensions.bool",
             "condition": "CS.chars_ptr",
             "filename": "CS.chars_ptr",
             "function": "CS.chars_ptr",
@@ -574,6 +590,17 @@ ADA_CONFIG = {
         },
     },
     "package_symbol_order": {
+        "SDL.Raw.Assert": [
+            "SDL_AssertState",
+            "SDL_AssertData",
+            "SDL_AssertionHandler",
+            "SDL_ReportAssertion",
+            "SDL_SetAssertionHandler",
+            "SDL_GetDefaultAssertionHandler",
+            "SDL_GetAssertionHandler",
+            "SDL_GetAssertionReport",
+            "SDL_ResetAssertionReport",
+        ],
         "SDL.Raw.AsyncIO": [
             "SDL_AsyncIO",
             "SDL_AsyncIOQueue",
