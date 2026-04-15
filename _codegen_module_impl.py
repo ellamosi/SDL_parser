@@ -8,6 +8,7 @@ import warnings
 from pcpp.pcmd import CmdPreprocessor
 from tree_sitter import QueryCursor
 
+from provenance import PreprocessedUnit, strip_line_directives
 import utils
 from setup import PATH_BY_UNIT, SDL_ROOT
 from visitor import VisitorBase, _Visitor
@@ -65,15 +66,16 @@ def os_defines() -> list[str]:
             return []
 
 
-def parse_file(*args, input: str, output: str):
+def parse_file(*args, unit: str, input: str, output: str) -> PreprocessedUnit:
     os.makedirs(os.path.dirname(output), exist_ok=True)
+    raw_output = f"{output}.raw"
 
     _ = CmdPreprocessor(
         argv=[
             "<dummy-arg-doesnt-matter>",
             input,
             "-o",
-            output,
+            raw_output,
             *args,
             *os_defines(),
             # extern "C" confuses tree-sitter because of "unrelated" closing }
@@ -184,17 +186,33 @@ def parse_file(*args, input: str, output: str):
             "--passthru-comments",  # keep comments in output
             "--output-encoding",
             "utf-8",  # output encoding
-            "--line-directive",
-            "",  # don't output line directives
         ]
     )
 
-    with open(output, "r") as f:
-        infile = f.read()
+    with open(raw_output, "r") as f:
+        raw_infile = f.read()
+
+    infile, origin_by_row = strip_line_directives(
+        unit=unit,
+        input_path=input,
+        sdl_root=SDL_ROOT,
+        source=raw_infile,
+    )
+
+    with open(output, "w") as f:
+        f.write(infile)
+
+    os.remove(raw_output)
 
     parser = utils.parser()
     tree = parser.parse(infile.encode())
-    return tree
+    return PreprocessedUnit(
+        unit=unit,
+        tree=tree,
+        source=infile,
+        output=output,
+        origin_by_row=origin_by_row,
+    )
 
 
 def parse_query(file: str):
@@ -206,15 +224,16 @@ def parse_query(file: str):
 
 
 def parse_main(gen: str, query: QueryCursor, visitor: type[VisitorBase]):
-    tree = parse_file(
+    preprocessed = parse_file(
         "-I",
         SDL_ROOT,
+        unit="SDL",
         input=f"{SDL_ROOT}/{PATH_BY_UNIT['SDL']}",
         output=f"out/{gen}/pp/SDL.i",
     )
-    root = tree.root_node
+    root = preprocessed.tree.root_node
 
-    vis = _Visitor(visitor, "SDL")
+    vis = _Visitor(visitor, "SDL", source=preprocessed)
 
     for _, rules in query.matches(root):
         vis.visit(rules)
@@ -222,14 +241,15 @@ def parse_main(gen: str, query: QueryCursor, visitor: type[VisitorBase]):
 
 def parse_extension(gen: str, ext: str, query: QueryCursor, visitor: type[VisitorBase]):
     sdl_ext = f"SDL_{ext}"
-    tree = parse_file(
+    preprocessed = parse_file(
+        unit=sdl_ext,
         input=f"{SDL_ROOT}/{PATH_BY_UNIT[sdl_ext]}",
         output=f"out/{gen}/pp/{sdl_ext}.i",
     )
 
-    root = tree.root_node
+    root = preprocessed.tree.root_node
 
-    vis = _Visitor(visitor, ext)
+    vis = _Visitor(visitor, ext, source=preprocessed)
 
     for i, rules in query.matches(root):
         vis.visit(rules)

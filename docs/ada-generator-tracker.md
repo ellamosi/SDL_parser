@@ -79,7 +79,7 @@ Exit criteria:
 
 ### M1: Provenance-Aware IR
 
-- [ ] Preserve original header provenance through preprocessing.
+- [x] Preserve original header provenance through preprocessing.
 - [ ] Introduce an IR layer between tree-sitter matches and generators.
 - [ ] Represent all declarations with normalized type information.
 - [ ] Record referenced types and referenced symbols for dependency analysis.
@@ -326,7 +326,7 @@ Initial default rules:
 
 ## Immediate Next Actions
 
-- [ ] implement provenance preservation in preprocessing
+- [x] implement provenance preservation in preprocessing
 - [ ] define the IR dataclasses and adapter layer from current rule matches
 - [ ] add Ada config skeleton with the first-wave header map
 - [ ] scaffold `gen/ada.py` against the IR

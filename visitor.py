@@ -2,6 +2,7 @@ import re
 import sys
 from abc import ABCMeta, abstractmethod
 
+from provenance import PreprocessedUnit
 from rules import (
     AliasRules,
     BitflagRules,
@@ -149,8 +150,15 @@ class VisitorBase(metaclass=ABCMeta):
 class _Visitor:
     _inner: VisitorBase
 
-    def __init__(self, cls: type[VisitorBase], unit: str, *args, **kwargs) -> None:
-        self._inner = cls(unit, *args, **kwargs)
+    def __init__(
+        self,
+        cls: type[VisitorBase],
+        unit: str,
+        *,
+        source: PreprocessedUnit | None = None,
+        **kwargs,
+    ) -> None:
+        self._inner = cls(unit, **kwargs)
         # The `unit` parameter is there just to tell you that's all you have
 
         # There is no query that can tell tree sitter to
@@ -159,6 +167,7 @@ class _Visitor:
         self._parsing_bitflag = False
         self._platforms = []
         self._platform_block = None
+        self._source = source
 
     def visit(self, rules: _MultiRules):
         # TODO: check if this is the child of the `cond` node, if the node is not `None`
@@ -175,6 +184,9 @@ class _Visitor:
                     self._platform_block = None
 
         parsed = _parse_rules(rules)
+        if self._source is not None:
+            parsed.origin = self._source.origin_for_node(parsed.root)
+
         match parsed:
             case FuncRules():
                 _platform_setup(parsed)
