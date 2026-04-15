@@ -163,7 +163,7 @@ Exit criteria:
 Current status:
 
 - checked-in diff-based validation now covers `SDL_main.h`, `SDL_time.h`,
-  `SDL_properties.h`, `SDL_process.h`, and `SDL_locale.h`
+  `SDL_properties.h`, `SDL_process.h`, `SDL_locale.h`, and `SDL_asyncio.h`
 
 - [ ] Add expected outputs for the first-wave headers.
 - [x] Add diff-based validation against checked-in golden files.
