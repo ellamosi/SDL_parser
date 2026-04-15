@@ -12,12 +12,20 @@ from gen.ada_config import (
 from provenance import SourceOrigin
 
 
-def _symbol(*, c_name: str, kind: str, header: str, line: int = 1) -> AdaSymbol:
+def _symbol(
+    *,
+    c_name: str,
+    kind: str,
+    header: str,
+    line: int = 1,
+    value: str | None = None,
+) -> AdaSymbol:
     return AdaSymbol(
         kind=kind,
         c_name=c_name,
         ada_package_hint=None,
         origin=SourceOrigin(unit="SDL", header=header, line=line),
+        value=value,
     )
 
 
@@ -84,23 +92,23 @@ class AdaScaffoldTests(unittest.TestCase):
         self.assertEqual(sorted(grouped.keys()), ["SDL.Raw.Main"])
         self.assertEqual([symbol.c_name for symbol in grouped["SDL.Raw.Main"]], ["SDL_SetMainReady"])
 
-    def test_render_package_stub_includes_inventory_lines(self):
+    def test_render_package_stub_emits_real_opaque_declarations(self):
         stub = _render_package_stub(
-            "SDL.Raw.Main",
+            "SDL.Raw.Process",
             [
                 _symbol(
-                    c_name="SDL_SetMainReady",
-                    kind="function",
-                    header="SDL3/SDL_main.h",
+                    c_name="SDL_Process",
+                    kind="opaque",
+                    header="SDL3/SDL_process.h",
                     line=44,
                 )
             ],
         )
 
-        self.assertIn("package SDL.Raw.Main is", stub)
-        self.assertIn("function Set_Main_Ready => SDL_SetMainReady", stub)
-        self.assertIn("SDL3/SDL_main.h:44", stub)
-        self.assertIn("end SDL.Raw.Main;", stub)
+        self.assertIn("package SDL.Raw.Process is", stub)
+        self.assertIn("type Process_Object is null record;", stub)
+        self.assertIn("type Process_Access is access all Process_Object", stub)
+        self.assertIn("end SDL.Raw.Process;", stub)
 
 
 if __name__ == "__main__":

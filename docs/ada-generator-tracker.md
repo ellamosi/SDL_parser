@@ -107,21 +107,22 @@ Exit criteria:
 
 Current status:
 
-- a scaffold generator emits grouped package inventory stubs and a manifest
-- actual Ada declaration emission is still pending, so this milestone is not
-  yet complete
+- the generator now emits real Ada specs plus a manifest for handled symbols
+- current output is usable for review and iteration, but still needs naming,
+  type-policy, and golden-file tightening before it should replace handwritten
+  raw specs broadly
 
-- [ ] Emit package prelude and package declaration boilerplate.
-- [ ] Emit scalar typedefs as Ada `subtype` declarations where appropriate.
-- [ ] Emit enums with representation clauses.
+- [x] Emit package prelude and package declaration boilerplate.
+- [x] Emit scalar typedefs as Ada `subtype` declarations where appropriate.
+- [x] Emit enums with representation clauses.
 - [ ] Emit bitflags using configurable policy, defaulting to integer subtype
   plus constants and allowing enum representation only where explicitly
   approved.
-- [ ] Emit opaque types and access types.
+- [x] Emit opaque types and access types.
 - [ ] Emit structs and unions.
-- [ ] Emit callbacks as access-to-subprogram types.
-- [ ] Emit imported functions and procedures.
-- [ ] Emit property macros and other string constants.
+- [x] Emit callbacks as access-to-subprogram types.
+- [x] Emit imported functions and procedures.
+- [x] Emit property macros and other string constants.
 - [ ] Emit numeric constants that survive preprocessing cleanly.
 
 Exit criteria:
@@ -315,6 +316,8 @@ Initial default rules:
 
 - initial unit coverage now exists for package mapping, name conversion, and
   scaffold grouping
+- the generator has now been run successfully against the local SDL 3.4.4 core
+  checkout using `python3 sdl_parser.py gen.ada`
 - [ ] generator unit tests for name conversion and type mapping
 - [ ] golden diff tests for first-wave headers
 - [ ] compile generated first-wave packages in isolation where practical
@@ -334,12 +337,11 @@ Initial default rules:
 
 ## Current Blockers
 
-- Local SDL source discovery is now expected to come from the checked-out core
-  SDL tree, preferring `sdl3ada/.deps/SDL` and then sibling `SDL-3.4.4` or
-  `SDL` directories.
-- End-to-end execution through `python sdl_parser.py gen.ada` is currently
-  blocked by missing Python parser dependencies in the available interpreter
-  environment (`pcpp`, `tree_sitter`, and `tree_sitter_c`).
+- No environment blocker is currently stopping Ada generation against the core
+  SDL 3.4.4 checkout.
+- The current blockers are generator-shape issues: first-wave golden baselines
+  are still missing, and several emitted names/types still need Ada-specific
+  overrides to match `sdl3ada` conventions more closely.
 
 ## Immediate Next Actions
 
@@ -347,4 +349,6 @@ Initial default rules:
 - [x] define the IR dataclasses and adapter layer from current rule matches
 - [x] add Ada config skeleton with the first-wave header map
 - [x] scaffold `gen/ada.py` against the IR
+- [x] get `gen.ada` running against the local SDL 3.4.4 checkout
+- [ ] tighten first-wave naming/type overrides from generated-vs-handwritten diff
 - [ ] add the first golden expected outputs from the current `sdl3ada` raw layer

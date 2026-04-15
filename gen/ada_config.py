@@ -45,9 +45,43 @@ ADA_CONFIG = {
         "SDL_IOStream": "SDL.C_Pointers.IO_Stream_Pointer",
     },
     "symbol_overrides": {
-        "SDL_RunApp": {"arg_overrides": {"ArgV": "System.Address"}},
+        "SDL_RunApp": {
+            "arg_names": {
+                "argc": "ArgC",
+                "argv": "ArgV",
+                "mainFunction": "Main",
+                "reserved": "Reserved",
+            },
+            "arg_overrides": {"ArgV": "System.Address"},
+        },
+        "SDL_EnterAppMainCallbacks": {
+            "arg_names": {
+                "argc": "ArgC",
+                "argv": "ArgV",
+                "appinit": "App_Init",
+                "appiter": "App_Iter",
+                "appevent": "App_Event",
+                "appquit": "App_Quit",
+            },
+            "arg_overrides": {"ArgV": "System.Address"},
+        },
+        "SDL_RegisterApp": {
+            "arg_names": {
+                "name": "Name",
+                "style": "Style",
+                "hInst": "Instance",
+            },
+            "arg_overrides": {"Name": "CS.chars_ptr"},
+        },
+        "SDL_SetStringProperty": {"arg_overrides": {"Value": "CS.chars_ptr"}},
+        "SDL_GetStringProperty": {"arg_overrides": {"Default_Value": "CS.chars_ptr"}},
     },
     "symbol_ada_names": {
+        "SDL_AppResult": "App_Results",
+        "SDL_AppInit_func": "App_Init_Callback",
+        "SDL_AppIterate_func": "App_Iterate_Callback",
+        "SDL_AppEvent_func": "App_Event_Callback",
+        "SDL_AppQuit_func": "App_Quit_Callback",
         "SDL_main_func": "Main_Function",
         "SDL_PropertiesID": "ID",
         "SDL_PropertyType": "Property_Types",
@@ -60,6 +94,39 @@ ADA_CONFIG = {
         "SDL_TimeFormat": "Time_Formats",
         "SDL_DateTime": "Date_Time",
         "SDL_AsyncIOOutcome": "AsyncIO_Outcome",
+    },
+    "enum_literal_names": {
+        "SDL_AppResult": {
+            "SDL_APP_CONTINUE": "App_Continue",
+            "SDL_APP_SUCCESS": "App_Success",
+            "SDL_APP_FAILURE": "App_Failure",
+        },
+        "SDL_DateFormat": {
+            "SDL_DATE_FORMAT_YYYYMMDD": "Year_Month_Day",
+            "SDL_DATE_FORMAT_DDMMYYYY": "Day_Month_Year",
+            "SDL_DATE_FORMAT_MMDDYYYY": "Month_Day_Year",
+        },
+        "SDL_TimeFormat": {
+            "SDL_TIME_FORMAT_24HR": "Twenty_Four_Hour",
+            "SDL_TIME_FORMAT_12HR": "Twelve_Hour",
+        },
+        "SDL_ProcessIO": {
+            "SDL_PROCESS_STDIO_INHERITED": "Inherited",
+            "SDL_PROCESS_STDIO_NULL": "Null_Device",
+            "SDL_PROCESS_STDIO_APP": "Application",
+            "SDL_PROCESS_STDIO_REDIRECT": "Redirect",
+        },
+        "SDL_PropertyType": {
+            "SDL_PROPERTY_TYPE_INVALID": "Invalid_Type",
+            "SDL_PROPERTY_TYPE_POINTER": "Pointer_Type",
+            "SDL_PROPERTY_TYPE_STRING": "String_Type",
+            "SDL_PROPERTY_TYPE_NUMBER": "Number_Type",
+            "SDL_PROPERTY_TYPE_FLOAT": "Float_Type",
+            "SDL_PROPERTY_TYPE_BOOLEAN": "Boolean_Type",
+        },
+    },
+    "package_overrides": {
+        "SDL.Raw.Main": {"preelaborate": False},
     },
     "bitflag_policy": {
         "default": "integer_subtype_and_constants",
@@ -79,6 +146,7 @@ _TOKEN_OVERRIDES = {
     "gdk": "GDK",
     "gpu": "GPU",
     "io": "IO",
+    "utc": "UTC",
     "utf": "UTF",
 }
 
