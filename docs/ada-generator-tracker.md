@@ -160,6 +160,10 @@ Current status:
   shift, and intra-flag `or` expressions; macro-driven flag values still fall
   back to explicit unhandled comments until there is support for curated macro
   expansion or overrides
+- const macros now emit Ada constants for string literals plus numeric
+  literals, shifts, same-package numeric references, float literals, and
+  simple casted values; duplicate preprocessor variants and macro-call bodies
+  still fall back to explicit unhandled comments
 - `SDL.Raw.AsyncIO` now matches the handwritten raw package closely enough for
   normalized golden comparison; the remaining direct textual diff is generator
   provenance comments plus harmless formatting differences
@@ -178,7 +182,7 @@ Current status:
 - [x] Emit callbacks as access-to-subprogram types.
 - [x] Emit imported functions and procedures.
 - [x] Emit property macros and other string constants.
-- [ ] Emit numeric constants that survive preprocessing cleanly.
+- [x] Emit numeric constants that survive preprocessing cleanly.
 
 Exit criteria:
 

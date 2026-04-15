@@ -219,6 +219,129 @@ class AdaScaffoldTests(unittest.TestCase):
             stub,
         )
 
+    def test_render_package_stub_emits_string_and_numeric_consts(self):
+        stub = _render_package_stub(
+            "SDL.Raw.Hints",
+            [
+                _symbol(
+                    c_name="SDL_HINT_APP_NAME",
+                    kind="const",
+                    header="SDL3/SDL_hints.h",
+                    value='"SDL_APP_NAME"',
+                ),
+                _symbol(
+                    c_name="SDL_CACHELINE_SIZE",
+                    kind="const",
+                    header="SDL3/SDL_cpuinfo.h",
+                    value="128",
+                ),
+                _symbol(
+                    c_name="SDL_STANDARD_GRAVITY",
+                    kind="const",
+                    header="SDL3/SDL_sensor.h",
+                    value="9.80665f",
+                ),
+            ],
+        )
+
+        self.assertIn(
+            'Hint_App_Name : constant String := "SDL_APP_NAME";',
+            stub,
+        )
+        self.assertIn("Cacheline_Size : constant := 128;", stub)
+        self.assertIn("Standard_Gravity : constant C.C_float := 9.80665;", stub)
+
+    def test_render_package_stub_emits_numeric_const_expressions_and_casts(self):
+        stub = _render_package_stub(
+            "SDL.Raw.Audio",
+            [
+                _symbol(
+                    c_name="SDL_AudioDeviceID",
+                    kind="alias",
+                    header="SDL3/SDL_audio.h",
+                    type_=NormalizedType(raw="Uint32", base="Uint32"),
+                ),
+                _symbol(
+                    c_name="SDL_AUDIO_MASK_FLOAT",
+                    kind="const",
+                    header="SDL3/SDL_audio.h",
+                    value="(1u<<8)",
+                ),
+                _symbol(
+                    c_name="SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK",
+                    kind="const",
+                    header="SDL3/SDL_audio.h",
+                    value="((SDL_AudioDeviceID) 0xFFFFFFFFu)",
+                ),
+            ],
+        )
+
+        self.assertIn(
+            "Audio_Mask_Float : constant Interfaces.Unsigned_32 := 2 ** 8;",
+            stub,
+        )
+        self.assertIn(
+            "Audio_Device_Default_Playback : constant Audio_Device_Id :="
+            " Audio_Device_Id (16#FFFFFFFF#);",
+            stub,
+        )
+
+    def test_render_package_stub_resolves_const_references(self):
+        stub = _render_package_stub(
+            "SDL.Raw.Joystick",
+            [
+                _symbol(
+                    c_name="SDL_HAT_RIGHT",
+                    kind="const",
+                    header="SDL3/SDL_joystick.h",
+                    value="0x02u",
+                ),
+                _symbol(
+                    c_name="SDL_HAT_UP",
+                    kind="const",
+                    header="SDL3/SDL_joystick.h",
+                    value="0x01u",
+                ),
+                _symbol(
+                    c_name="SDL_HAT_RIGHTUP",
+                    kind="const",
+                    header="SDL3/SDL_joystick.h",
+                    value="(SDL_HAT_RIGHT|SDL_HAT_UP)",
+                ),
+            ],
+        )
+
+        self.assertIn("Hat_Right : constant Interfaces.Unsigned_32 := 16#02#;", stub)
+        self.assertIn("Hat_Up : constant Interfaces.Unsigned_32 := 16#01#;", stub)
+        self.assertIn(
+            "Hat_Rightup : constant Interfaces.Unsigned_32 := Hat_Right or Hat_Up;",
+            stub,
+        )
+
+    def test_render_package_stub_comments_duplicate_const_variants(self):
+        stub = _render_package_stub(
+            "SDL.Raw.Cpuinfo",
+            [
+                _symbol(
+                    c_name="SDL_CACHELINE_SIZE",
+                    kind="const",
+                    header="SDL3/SDL_cpuinfo.h",
+                    line=1,
+                    value="64",
+                ),
+                _symbol(
+                    c_name="SDL_CACHELINE_SIZE",
+                    kind="const",
+                    header="SDL3/SDL_cpuinfo.h",
+                    line=2,
+                    value="128",
+                ),
+            ],
+        )
+
+        self.assertNotIn("Cacheline_Size : constant", stub)
+        self.assertIn("-- Multiple const variants: const Cacheline_Size", stub)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -381,6 +381,9 @@ ADA_CONFIG = {
         "SDL_DateFormat": "Date_Formats",
         "SDL_TimeFormat": "Time_Formats",
         "SDL_DateTime": "Date_Time",
+        "SDL_HAPTIC_CONSTANT": "Haptic_Constant_Flag",
+        "SDL_HAPTIC_RAMP": "Haptic_Ramp_Flag",
+        "SDL_HAPTIC_CUSTOM": "Haptic_Custom_Flag",
     },
     "enum_literal_names": {
         "SDL_AssertState": {

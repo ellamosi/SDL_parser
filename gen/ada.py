@@ -1,8 +1,8 @@
 import json
 import os
 import re
-from collections import defaultdict
-from dataclasses import asdict
+from collections import Counter, defaultdict
+from dataclasses import asdict, dataclass
 
 from ada_ir import AdaIRCollector, AdaSymbol, IRParam, NormalizedType
 from gen.ada_config import (
@@ -17,6 +17,13 @@ from gen.ada_config import (
 
 
 _ALL_SYMBOLS: dict[tuple[str, str, str, int], AdaSymbol] = {}
+_CONST_CAST_RE = re.compile(r"^\(\s*([A-Za-z_][A-Za-z0-9_\s\*]*)\s*\)\s*(.+)$")
+_FLOAT_LITERAL_RE = re.compile(
+    r"^(?P<sign>-?)(?P<body>(?:[0-9]+\.[0-9]*|\.[0-9]+)(?:[eE][+-]?[0-9]+)?)(?P<suffix>[fF]?)$"
+)
+_INTEGER_LITERAL_RE = re.compile(
+    r"^(?P<sign>-?)(?P<body>0x[0-9a-fA-F]+|[0-9]+)(?P<suffix>[uUlL]*)$"
+)
 _INTEGER_SUFFIX_RE = re.compile(r"(?i)([0-9a-fx]+)[uUlL]+$")
 _SCALAR_TYPE_MAP = {
     "bool": "CE.bool",
@@ -34,6 +41,13 @@ _SCALAR_TYPE_MAP = {
     "void": "void",
     "SDL_Time": "Interfaces.Integer_64",
 }
+
+
+@dataclass
+class _RenderedConst:
+    expr: str
+    kind: str
+    decl_type: str | None = None
 
 
 def _symbol_key(symbol: AdaSymbol) -> tuple[str, str, str, int]:
@@ -100,6 +114,7 @@ class _PackageRenderer:
             for symbol in all_symbols
             if _package_name_for_symbol(symbol) is not None
         }
+        self.package_symbol_counts = Counter(symbol.c_name for symbol in self.symbols)
         self.withs: set[str] = set()
         self.order_index = {
             c_name: index
@@ -248,6 +263,8 @@ class _PackageRenderer:
                 return self._render_function(symbol)
             case "property":
                 return self._render_property(symbol)
+            case "const":
+                return self._render_const(symbol)
             case _:
                 return [self._comment_for_symbol(symbol, reason="Unhandled")]
 
@@ -415,6 +432,20 @@ class _PackageRenderer:
             f"   {self._property_name(symbol)} : constant String := {value};",
         ]
 
+    def _render_const(self, symbol: AdaSymbol) -> list[str]:
+        if self.package_symbol_counts.get(symbol.c_name, 0) > 1:
+            return [self._comment_for_symbol(symbol, reason="Multiple const variants")]
+
+        rendered = self._const_value(symbol)
+        if rendered is None:
+            return [self._comment_for_symbol(symbol, reason="Unhandled")]
+
+        name = self._symbol_name(symbol)
+        if rendered.decl_type is None:
+            return [f"   {name} : constant := {rendered.expr};"]
+
+        return [f"   {name} : constant {rendered.decl_type} := {rendered.expr};"]
+
     def _render_signature(
         self,
         *,
@@ -527,6 +558,127 @@ class _PackageRenderer:
             .get(c_name, c_symbol_to_ada_identifier(c_name))
         )
 
+    def _const_value(
+        self,
+        symbol: AdaSymbol,
+        *,
+        value: str | None = None,
+        trail: set[str] | None = None,
+    ) -> _RenderedConst | None:
+        text = symbol.value if value is None else value
+        if text is None:
+            return None
+
+        text = text.strip()
+        if not text:
+            return None
+
+        active_trail = set() if trail is None else set(trail)
+        active_trail.add(symbol.c_name)
+
+        while text.startswith("(") and text.endswith(")") and self._balanced_parens(text[1:-1]):
+            text = text[1:-1].strip()
+
+        if len(text) >= 2 and text[0] == text[-1] == '"':
+            return _RenderedConst(expr=text, kind="string", decl_type="String")
+
+        cast_match = _CONST_CAST_RE.match(text)
+        if cast_match is not None:
+            cast_type = self._use_type(
+                self._map_type(
+                    symbol,
+                    NormalizedType(
+                        raw=cast_match.group(1).strip(),
+                        base=cast_match.group(1).strip(),
+                    ),
+                    context="alias",
+                )
+            )
+            rendered = self._const_value(
+                symbol,
+                value=cast_match.group(2),
+                trail=active_trail,
+            )
+            if rendered is None:
+                return None
+
+            return _RenderedConst(
+                expr=f"{cast_type} ({rendered.expr})",
+                kind=rendered.kind,
+                decl_type=cast_type,
+            )
+
+        if "|" in text:
+            parts = self._split_top_level(text, "|")
+            if len(parts) > 1:
+                rendered_parts = [
+                    self._const_value(symbol, value=part, trail=active_trail)
+                    for part in parts
+                ]
+                if any(part is None or part.kind != "integer" for part in rendered_parts):
+                    return None
+
+                part_types = {
+                    part.decl_type
+                    for part in rendered_parts
+                    if part is not None and part.decl_type is not None
+                }
+                if len(part_types) == 1:
+                    decl_type = next(iter(part_types))
+                elif any(type_name is not None and type_name.endswith("_64") for type_name in part_types):
+                    decl_type = self._use_type("Interfaces.Unsigned_64")
+                else:
+                    decl_type = self._use_type("Interfaces.Unsigned_32")
+
+                return _RenderedConst(
+                    expr=" or ".join(part.expr for part in rendered_parts if part is not None),
+                    kind="integer",
+                    decl_type=decl_type,
+                )
+
+        if "<<" in text:
+            parts = self._split_top_level(text, "<<")
+            if len(parts) == 2:
+                left = self._const_value(symbol, value=parts[0], trail=active_trail)
+                right = self._const_value(symbol, value=parts[1], trail=active_trail)
+                if left is None or right is None:
+                    return None
+                if left.kind != "integer" or right.kind != "integer":
+                    return None
+                if left.expr != "1":
+                    return None
+
+                return _RenderedConst(
+                    expr=f"2 ** {right.expr}",
+                    kind="integer",
+                    decl_type=left.decl_type or self._use_type("Interfaces.Unsigned_32"),
+                )
+
+        if integer_rendered := self._integer_const_value(text):
+            return integer_rendered
+
+        if real_rendered := self._real_const_value(text):
+            return real_rendered
+
+        if "(" in text or ")" in text or "," in text:
+            return None
+
+        referenced = self.symbol_index.get(text)
+        if referenced is None or referenced.kind != "const":
+            return None
+        if referenced.c_name in active_trail:
+            return None
+
+        rendered = self._const_value(referenced, trail=active_trail)
+        if rendered is None:
+            return None
+
+        return _RenderedConst(
+            expr=self._qualified_symbol_name(referenced),
+            kind=rendered.kind,
+            decl_type=rendered.decl_type,
+        )
+
     def _bitflag_expression(
         self,
         symbol: AdaSymbol,
@@ -608,20 +760,62 @@ class _PackageRenderer:
 
         return mode if mode.endswith(" ") else f"{mode} "
 
+    def _integer_const_value(self, text: str) -> _RenderedConst | None:
+        match = _INTEGER_LITERAL_RE.fullmatch(text)
+        if match is None:
+            return None
+
+        sign = match.group("sign")
+        body = match.group("body")
+        suffix = match.group("suffix").upper()
+        value = int(f"{sign}{body}", 0)
+
+        expr = self._normalize_numeric_literal(text)
+        if expr is None:
+            return None
+
+        decl_type = None
+        if "U" in suffix or body.lower().startswith("0x"):
+            width = 64 if suffix.count("L") >= 2 or value > 0xFFFFFFFF else 32
+            decl_type = self._use_type(f"Interfaces.Unsigned_{width}")
+        elif suffix.count("L") >= 2:
+            decl_type = self._use_type("Interfaces.Integer_64")
+
+        return _RenderedConst(expr=expr, kind="integer", decl_type=decl_type)
+
+    def _real_const_value(self, text: str) -> _RenderedConst | None:
+        match = _FLOAT_LITERAL_RE.fullmatch(text)
+        if match is None:
+            return None
+
+        expr = f"{match.group('sign')}{match.group('body')}"
+        decl_type = None
+        if match.group("suffix"):
+            decl_type = self._use_type("C.C_float")
+
+        return _RenderedConst(expr=expr, kind="real", decl_type=decl_type)
+
     def _normalize_numeric_literal(self, text: str) -> str | None:
         literal = text.strip()
         if not literal:
             return None
+
+        sign = ""
+        if literal.startswith("-"):
+            sign = "-"
+            literal = literal[1:].strip()
+            if not literal:
+                return None
 
         suffix_match = _INTEGER_SUFFIX_RE.fullmatch(literal)
         if suffix_match is not None:
             literal = suffix_match.group(1)
 
         if literal.lower().startswith("0x"):
-            return f"16#{literal[2:].upper()}#"
+            return f"{sign}16#{literal[2:].upper()}#"
 
         if literal.isdigit():
-            return literal
+            return f"{sign}{literal}"
 
         return None
 
@@ -775,6 +969,15 @@ class _PackageRenderer:
             self.withs.add(stripped.rsplit(".", 1)[0])
 
         return type_name
+
+    def _qualified_symbol_name(self, symbol: AdaSymbol) -> str:
+        name = self._symbol_name(symbol)
+        package_name = self.package_index.get(symbol.c_name)
+        if package_name is not None and package_name != self.package_name:
+            self.withs.add(package_name)
+            return f"{package_name}.{name}"
+
+        return name
 
     def _symbol_name(self, symbol: AdaSymbol) -> str:
         return c_symbol_to_ada_identifier(symbol.c_name)
