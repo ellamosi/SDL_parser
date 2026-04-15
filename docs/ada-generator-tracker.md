@@ -1,0 +1,333 @@
+# Ada Generator Tracker
+
+This file tracks the work needed to extend `SDL_parser` so it can generate the
+thin Ada binding layer used by `sdl3ada` under `SDL.Raw.*`.
+
+## Goal
+
+Generate auditable Ada specs that stay close to the SDL headers:
+
+- one generated Ada package per SDL header family where that makes sense
+- thin imports only for the raw layer
+- no thick-wrapper ownership, lifetime, or exception policy in generated code
+- enough structure and provenance in the parser output to support reproducible
+  regeneration and future coverage auditing
+
+## Non-Goals
+
+- generating the thick `SDL.*` wrapper layer
+- reproducing every hand-written convenience helper in `sdl3ada`
+- full support for every macro helper in `SDL_stdinc.h`
+- replacing all existing direct C imports in `sdl3ada` on day one
+
+## Definition Of Done
+
+The Ada work is considered usable when all of the following are true:
+
+- `SDL_parser` can emit Ada raw specs from tracked SDL headers
+- emitted files are grouped by Ada raw package, not one merged `SDL` unit
+- the generator preserves enough source provenance to explain where each output
+  declaration came from
+- a golden subset matches the intended `sdl3ada` thin-layer shape closely
+- the generated subset can be compiled inside `sdl3ada` with only small,
+  explicitly tracked overlays
+
+## Deliverables
+
+- provenance-aware intermediate representation
+- Ada generator module and package-level output layout
+- Ada mapping/config layer for naming, support headers, and symbol overrides
+- golden test corpus for representative SDL headers
+- overlay mechanism for non-derivable helpers and curated support symbols
+
+## Current Constraints
+
+- the current parser preprocesses `SDL.h` into a merged translation unit
+- line directives are stripped today, so original header provenance is lost
+- the current query layer exposes declarations, but not a normalized type model
+- the current generators do not need package dependency ordering, but Ada does
+
+## Proposed File Layout
+
+- `gen/ada.py`
+- `gen/ada/`
+- `gen/ada/config.py`
+- `gen/ada/overrides/`
+- `ada_ir.py`
+- `tests/golden/ada/`
+- `tests/golden/ada/expected/`
+
+The exact filenames can move, but the split should remain:
+
+- parser/IR code separated from generator logic
+- checked-in Ada configuration separated from generic parser code
+- golden outputs kept distinct from generated scratch output under `out/`
+
+## Milestones
+
+### M0: Freeze Target Shape
+
+- [ ] Write down the exact raw-layer conventions the generator must follow.
+- [ ] List header families that map to first-class `SDL.Raw.*` packages.
+- [ ] List support headers that stay internal or require curation.
+- [ ] Define the initial golden subset.
+
+Exit criteria:
+
+- one source-of-truth mapping exists for header family to Ada package
+- the first golden subset is stable enough to implement against
+
+### M1: Provenance-Aware IR
+
+- [ ] Preserve original header provenance through preprocessing.
+- [ ] Introduce an IR layer between tree-sitter matches and generators.
+- [ ] Represent all declarations with normalized type information.
+- [ ] Record referenced types and referenced symbols for dependency analysis.
+- [ ] Carry platform-conditional metadata into the IR.
+
+Exit criteria:
+
+- any emitted Ada declaration can report its SDL header and line
+- existing generators still run against the new IR or an adapter layer
+
+### M2: Ada Type And Package Model
+
+- [ ] Implement C-to-Ada type classification rules.
+- [ ] Implement package-name derivation from header family names.
+- [ ] Implement intra-package and inter-package dependency computation.
+- [ ] Implement naming conversion from `SDL_FooBar` to Ada `Foo_Bar`.
+- [ ] Implement support-type reuse rules for shared opaque pointers.
+
+Exit criteria:
+
+- IR symbols can be assigned to Ada packages deterministically
+- required `with` dependencies can be derived mechanically
+
+### M3: Ada Generator MVP
+
+- [ ] Emit package prelude and package declaration boilerplate.
+- [ ] Emit scalar typedefs as Ada `subtype` declarations where appropriate.
+- [ ] Emit enums with representation clauses.
+- [ ] Emit bitflags using configurable policy, defaulting to integer subtype
+  plus constants and allowing enum representation only where explicitly
+  approved.
+- [ ] Emit opaque types and access types.
+- [ ] Emit structs and unions.
+- [ ] Emit callbacks as access-to-subprogram types.
+- [ ] Emit imported functions and procedures.
+- [ ] Emit property macros and other string constants.
+- [ ] Emit numeric constants that survive preprocessing cleanly.
+
+Exit criteria:
+
+- the generator can produce compilable output for the easy-header subset
+
+### M4: Override And Overlay Support
+
+- [ ] Add config-driven symbol overrides.
+- [ ] Add config-driven package overrides.
+- [ ] Add support for curated helper snippets or templates.
+- [ ] Add support-header classification for symbols like `SDL_free`.
+- [ ] Add shared opaque-pointer reuse rules for symbols owned by support units.
+
+Exit criteria:
+
+- non-mechanical cases are expressed as data or small templates, not scattered
+  generator conditionals
+
+### M5: Golden Subset Validation
+
+- [ ] Add expected outputs for the first-wave headers.
+- [ ] Add diff-based validation against checked-in golden files.
+- [ ] Add smoke checks for dependency ordering and duplicate definitions.
+- [ ] Validate generated output inside `sdl3ada`.
+
+Exit criteria:
+
+- golden outputs are stable and explainable
+- generator regressions fail locally and in CI
+
+### M6: Expand Coverage
+
+- [ ] Add second-wave subsystem headers.
+- [ ] Tackle support-heavy families separately.
+- [ ] Tackle GPU only after the simpler packages are stable.
+- [ ] Decide whether to migrate more of `sdl3ada`'s direct imports into
+  generated `SDL.Raw.*`.
+
+Exit criteria:
+
+- the Ada generator covers a meaningful tracked subset beyond the MVP
+
+## IR Schema Draft
+
+This is the minimum normalized structure the Ada generator should consume.
+
+```python
+Symbol = {
+    "kind": "function" | "enum" | "bitflag" | "opaque" | "struct" | "union"
+            | "alias" | "callback" | "const" | "property" | "fn_macro",
+    "c_name": str,
+    "ada_package_hint": str | None,
+    "origin": {
+        "header": str,
+        "line": int,
+        "unit": str,
+    },
+    "platforms": list[str],
+    "docs": {
+        "raw": str | None,
+        "params": list[dict],
+        "returns": str | None,
+    },
+    "type": NormalizedType | None,
+    "members": list[Member],
+    "params": list[Param],
+    "value": str | None,
+    "references": {
+        "types": list[str],
+        "symbols": list[str],
+    },
+}
+
+NormalizedType = {
+    "base": str,
+    "const": bool,
+    "volatile": bool,
+    "pointer_depth": int,
+    "array_extents": list[str],
+    "function_pointer": dict | None,
+}
+```
+
+Required Ada-specific additions beyond the current rule classes:
+
+- canonical base type name
+- pointer depth and pointee qualifiers
+- array extents
+- callback signature decomposition
+- referenced SDL types for dependency generation
+
+## Ada Config Draft
+
+The Ada generator should be data-driven for policy that is specific to Ada or
+specific to `sdl3ada`.
+
+```python
+ADA_CONFIG = {
+    "header_packages": {
+        "SDL_assert.h": "SDL.Raw.Assert",
+        "SDL_asyncio.h": "SDL.Raw.AsyncIO",
+        "SDL_properties.h": "SDL.Raw.Properties",
+        "SDL_main.h": "SDL.Raw.Main",
+    },
+    "support_headers": {
+        "SDL_stdinc.h",
+        "SDL_bits.h",
+        "SDL_endian.h",
+    },
+    "opaque_pointer_reuse": {
+        "SDL_IOStream": "SDL.C_Pointers.IO_Stream_Pointer",
+    },
+    "symbol_overrides": {
+        "SDL_RunApp": {"arg_overrides": {"ArgV": "System.Address"}},
+    },
+    "bitflag_policy": {
+        "default": "integer_subtype_and_constants",
+        "enum_allowlist": set(),
+    },
+}
+```
+
+## First-Wave Golden Headers
+
+These should be implemented before broader subsystem work:
+
+- `SDL_assert.h`
+- `SDL_asyncio.h`
+- `SDL_properties.h`
+- `SDL_main.h`
+- `SDL_time.h`
+- `SDL_locale.h`
+- `SDL_process.h`
+
+Why these first:
+
+- they exercise callbacks, enums, constants, strings, opaque handles, and
+  imported functions
+- they avoid the worst header-family explosions
+- they expose the main Ada policy decisions early
+
+## Second-Wave Headers
+
+- `SDL_iostream.h`
+- `SDL_thread.h`
+- `SDL_mutex.h`
+- `SDL_system.h`
+- `SDL_filesystem.h`
+
+These are the next step because they exercise:
+
+- cross-package dependencies
+- pointer-array helpers
+- callback-heavy interfaces
+- support-type reuse
+
+## Deferred Headers
+
+- `SDL_gpu.h`
+- `SDL_events.h`
+- `SDL_render.h`
+- `SDL_video.h`
+- `SDL_surface.h`
+
+These stay deferred until the generator is stable because they carry one or
+more of:
+
+- large constant surfaces
+- many transitive dependencies
+- unions or layout-sensitive records
+- strong interaction with hand-written thick wrappers
+
+## Type Mapping Rules
+
+Initial default rules:
+
+- scalar typedef to scalar type: emit `subtype`
+- enum: emit Ada enum plus representation clause
+- bitflag typedef plus macros: emit integer subtype plus constants
+- opaque struct typedef: emit `null record` plus access type
+- `void *`: emit `System.Address`
+- `const char *` input parameter: emit `Interfaces.C.char_array` unless a
+  symbol override chooses `Interfaces.C.Strings.chars_ptr`
+- returned C string: emit `Interfaces.C.Strings.chars_ptr`
+- callback typedef: emit access-to-subprogram with `Convention => C`
+- pointer arrays returned from SDL: use generated `Interfaces.C.Pointers`
+  instantiations where needed
+
+## Validation Plan
+
+- [ ] generator unit tests for name conversion and type mapping
+- [ ] golden diff tests for first-wave headers
+- [ ] compile generated first-wave packages in isolation where practical
+- [ ] compile generated output inside `sdl3ada`
+- [ ] inspect provenance records on selected declarations
+
+## Open Questions
+
+- Should the Ada generator read one merged IR and regroup by original header,
+  or should parsing move to one-header-at-a-time for Ada mode?
+- How much of the existing `sdl3ada` support layer should be treated as
+  reusable support output versus hand-maintained code?
+- Should unions be emitted immediately, or should some union-heavy families be
+  blocked behind explicit allowlists?
+- Should function-like macros ever be emitted directly, or only through curated
+  overlays?
+
+## Immediate Next Actions
+
+- [ ] implement provenance preservation in preprocessing
+- [ ] define the IR dataclasses and adapter layer from current rule matches
+- [ ] add Ada config skeleton with the first-wave header map
+- [ ] scaffold `gen/ada.py` against the IR
+- [ ] add the first golden expected outputs from the current `sdl3ada` raw layer

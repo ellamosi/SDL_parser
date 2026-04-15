@@ -12,6 +12,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Added support for detecting properties. Properties are macros with `_PROP_` on their name (eg. `SDL_PROP_NAME_STRING`) and a string for their value. Visitors must now define `visit_property` to handle such constructs.
 
 
+## 2026-04-15
+
+### Added
+
+- Added [`docs/ada-generator-tracker.md`](./docs/ada-generator-tracker.md), which tracks the design and implementation backlog for adding Ada thin-layer generation suitable for `sdl3ada`'s `SDL.Raw.*` packages.
+
+
 ## 2026-03-12
 
 ### Fixed
