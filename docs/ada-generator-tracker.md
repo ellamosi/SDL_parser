@@ -313,6 +313,8 @@ Initial default rules:
 
 ## Validation Plan
 
+- initial unit coverage now exists for package mapping, name conversion, and
+  scaffold grouping
 - [ ] generator unit tests for name conversion and type mapping
 - [ ] golden diff tests for first-wave headers
 - [ ] compile generated first-wave packages in isolation where practical

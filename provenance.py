@@ -1,8 +1,12 @@
 import os
 import re
 from dataclasses import dataclass
+from typing import Any
 
-from tree_sitter import Node, Tree
+try:
+    from tree_sitter import Node, Tree
+except ModuleNotFoundError:  # pragma: no cover - fallback for helper-only tests
+    Node = Tree = Any
 
 
 _LINE_DIRECTIVE_REGEX = re.compile(

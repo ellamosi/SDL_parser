@@ -1,7 +1,10 @@
 from dataclasses import dataclass
-from typing import Optional
+from typing import Any, Optional
 
-from tree_sitter import Node
+try:
+    from tree_sitter import Node
+except ModuleNotFoundError:  # pragma: no cover - fallback for helper-only tests
+    Node = Any
 
 from provenance import SourceOrigin
 

@@ -1,7 +1,11 @@
 import re
 from dataclasses import dataclass, field
+from typing import Any
 
-from tree_sitter import Node
+try:
+    from tree_sitter import Node
+except ModuleNotFoundError:  # pragma: no cover - fallback for helper-only tests
+    Node = Any
 
 from provenance import SourceOrigin
 from rules import (
@@ -17,7 +21,6 @@ from rules import (
     StructRules,
     UnionRules,
 )
-from utils import only, split_type_name
 from visitor import VisitorBase
 
 
@@ -47,6 +50,43 @@ _PRIMITIVE_TYPES = {
     "_Bool",
     "wchar_t",
 }
+
+
+def _only(ty: str, node: Node):
+    return filter(lambda child: child.type == ty, node.named_children)
+
+
+def _split_type_name(node: Node) -> tuple[str, str]:
+    ty = node.child_by_field_name("type")
+    decl = node.child_by_field_name("declarator")
+
+    if ty.type == "struct_specifier":
+        ty = ty.child_by_field_name("name")
+
+    ty = ty.text
+
+    if decl is None:
+        return ty.decode(), ""
+
+    for child in node.children:
+        if child.type == "type_qualifier":
+            ty = child.text + b" " + ty
+            break
+
+    while decl.type != "identifier":
+        match decl.type:
+            case "pointer_declarator":
+                decl = decl.child_by_field_name("declarator")
+                ty += b"*"
+            case "function_declarator":
+                decl = decl.child_by_field_name("declarator")
+            case "array_declarator":
+                ty += decl.text[decl.text.find(b"[") :]
+                decl = decl.child_by_field_name("declarator")
+            case _:
+                break
+
+    return ty.decode(), decl.text.decode()
 
 
 @dataclass(frozen=True)
@@ -207,7 +247,7 @@ def _parse_flat_type(raw: str) -> NormalizedType:
 
 
 def _normalize_decl(node: Node) -> tuple[NormalizedType, str]:
-    raw_type, fallback_name = split_type_name(node)
+    raw_type, fallback_name = _split_type_name(node)
     declarator = node.child_by_field_name("declarator")
     name = _extract_name(declarator) or fallback_name
     normalized = _parse_flat_type(raw_type)
@@ -257,7 +297,7 @@ def _normalize_params(params: Node) -> list[IRParam]:
         return []
 
     normalized = []
-    for param in only("parameter_declaration", params):
+    for param in _only("parameter_declaration", params):
         param_type, name = _normalize_decl(param)
         normalized.append(IRParam(c_name=name, type=param_type))
 
@@ -270,7 +310,7 @@ def _normalize_function_return(rules: FuncRules) -> NormalizedType:
         raw += "*"
 
     normalized = _parse_flat_type(raw)
-    qualifiers = [n.text.decode() for n in only("type_qualifier", rules.function_decl)]
+    qualifiers = [n.text.decode() for n in _only("type_qualifier", rules.function_decl)]
     if "const" in qualifiers or normalized.const:
         normalized = NormalizedType(
             raw=normalized.raw,
@@ -473,7 +513,7 @@ def symbol_from_rules(
                     if entry.child_by_field_name("value") is not None
                     else None,
                 )
-                for entry in only("enumerator", rules.enum_entries)
+                for entry in _only("enumerator", rules.enum_entries)
             ]
             symbol = AdaSymbol(
                 kind="enum",
@@ -493,7 +533,7 @@ def symbol_from_rules(
             )
         case StructRules():
             members = []
-            for member in only("field_declaration", rules.struct_members):
+            for member in _only("field_declaration", rules.struct_members):
                 if member.child_by_field_name("declarator") is None:
                     continue
 
@@ -510,7 +550,7 @@ def symbol_from_rules(
             )
         case UnionRules():
             members = []
-            for member in only("field_declaration", rules.union_members):
+            for member in _only("field_declaration", rules.union_members):
                 if member.child_by_field_name("declarator") is None:
                     continue
 
