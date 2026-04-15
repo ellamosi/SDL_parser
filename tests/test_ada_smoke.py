@@ -13,6 +13,81 @@ ACTUAL_DIR = ROOT / "out" / "ada" / "src"
 PACKAGE_RE = re.compile(r"^package (SDL\.Raw\.[A-Za-z0-9_]+) is$", re.MULTILINE)
 ALL_WITH_RE = re.compile(r"^with ([A-Za-z0-9_.]+);$", re.MULTILINE)
 WITH_RE = re.compile(r"^with (SDL\.Raw\.[A-Za-z0-9_]+);$", re.MULTILINE)
+ADA_RESERVED_WORDS = {
+    "abort",
+    "abs",
+    "abstract",
+    "accept",
+    "access",
+    "aliased",
+    "all",
+    "and",
+    "array",
+    "at",
+    "begin",
+    "body",
+    "case",
+    "constant",
+    "declare",
+    "delay",
+    "delta",
+    "digits",
+    "do",
+    "else",
+    "elsif",
+    "end",
+    "entry",
+    "exception",
+    "exit",
+    "for",
+    "function",
+    "generic",
+    "goto",
+    "if",
+    "in",
+    "interface",
+    "is",
+    "limited",
+    "loop",
+    "mod",
+    "new",
+    "not",
+    "null",
+    "of",
+    "or",
+    "others",
+    "out",
+    "overriding",
+    "package",
+    "pragma",
+    "private",
+    "procedure",
+    "protected",
+    "raise",
+    "range",
+    "record",
+    "rem",
+    "renames",
+    "requeue",
+    "return",
+    "reverse",
+    "select",
+    "separate",
+    "some",
+    "subtype",
+    "synchronized",
+    "tagged",
+    "task",
+    "terminate",
+    "then",
+    "type",
+    "until",
+    "use",
+    "when",
+    "while",
+    "with",
+    "xor",
+}
 
 
 def _load_generated_packages() -> dict[str, Path]:
@@ -99,6 +174,29 @@ def _find_cycle(graph: dict[str, set[str]]) -> list[str] | None:
     return None
 
 
+def _reserved_identifier_hits(path: Path) -> list[str]:
+    hits = []
+    for lineno, line in enumerate(path.read_text().splitlines(), start=1):
+        for pattern in (
+            r"^\s*([A-Za-z][A-Za-z0-9_]*)\s*:",
+            r"\(([A-Za-z][A-Za-z0-9_]*)\s*:",
+            r";\s*([A-Za-z][A-Za-z0-9_]*)\s*:",
+            r"^\s*function\s+([A-Za-z][A-Za-z0-9_]*)\b",
+            r"^\s*procedure\s+([A-Za-z][A-Za-z0-9_]*)\b",
+            r"^\s*type\s+([A-Za-z][A-Za-z0-9_]*)\b",
+            r"^\s*subtype\s+([A-Za-z][A-Za-z0-9_]*)\b",
+        ):
+            match = re.search(pattern, line)
+            if match is None:
+                continue
+
+            identifier = match.group(1)
+            if identifier.lower() in ADA_RESERVED_WORDS:
+                hits.append(f"{identifier} at line {lineno}")
+
+    return hits
+
+
 class AdaSmokeTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -165,6 +263,15 @@ class AdaSmokeTests(unittest.TestCase):
                     [],
                     sorted(duplicates),
                     msg=f"{package_name} contains duplicate top-level declarations: {duplicates}",
+                )
+
+    def test_generated_specs_do_not_use_ada_reserved_words_as_identifiers(self):
+        for package_name, path in sorted(_load_generated_packages().items()):
+            with self.subTest(package=package_name):
+                self.assertEqual(
+                    [],
+                    _reserved_identifier_hits(path),
+                    msg=f"{package_name} contains Ada reserved-word identifiers",
                 )
 
 

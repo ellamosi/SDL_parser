@@ -13,6 +13,7 @@ from gen.ada_config import (
     is_deferred_header,
     is_support_header,
     package_to_output_file,
+    sanitize_ada_identifier,
 )
 
 
@@ -534,7 +535,7 @@ class _PackageRenderer:
         )
 
     def _member_name(self, symbol: AdaSymbol, c_name: str) -> str:
-        return (
+        return sanitize_ada_identifier(
             ADA_CONFIG.get("member_name_overrides", {})
             .get(symbol.c_name, {})
             .get(c_name, c_symbol_to_ada_identifier(c_name))
@@ -986,9 +987,9 @@ class _PackageRenderer:
         override = ADA_CONFIG.get("symbol_overrides", {}).get(symbol.c_name, {})
         arg_names = override.get("arg_names", {})
         if c_name in arg_names:
-            return arg_names[c_name]
+            return sanitize_ada_identifier(arg_names[c_name])
 
-        return c_symbol_to_ada_identifier(c_name)
+        return sanitize_ada_identifier(c_symbol_to_ada_identifier(c_name))
 
     def _enum_literal_name(self, symbol: AdaSymbol, entry) -> str:
         prefix = os.path.commonprefix([symbol.c_name, entry.c_name])

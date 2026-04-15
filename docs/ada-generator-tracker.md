@@ -171,6 +171,10 @@ Current status:
   literals, shifts, same-package numeric references, float literals, and
   simple casted values; duplicate preprocessor variants and macro-call bodies
   still fall back to explicit unhandled comments
+- generated identifiers now avoid Ada reserved words through config-driven
+  replacement plus targeted symbol overrides such as `SDL_Delay` to
+  `Wait_Delay`, and smoke validation checks the generated specs for reserved
+  identifier leaks
 - `SDL.Raw.AsyncIO` now matches the handwritten raw package closely enough for
   normalized golden comparison; the remaining direct textual diff is generator
   provenance comments plus harmless formatting differences
@@ -220,6 +224,8 @@ Current status:
   `SDL.Raw.*` dependencies resolve to generated units without cycles, and that
   generated specs do not contain duplicate top-level declarations beyond legal
   incomplete/full type pairs
+- smoke validation now also checks that generated declarations do not reuse Ada
+  reserved words as identifiers
 - `ada-manifest.json` now carries package-level `with` metadata and raw-package
   dependency metadata, and that manifest data is checked against the generated
   specs

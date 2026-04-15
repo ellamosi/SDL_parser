@@ -1,6 +1,6 @@
 import unittest
 
-from ada_ir import AdaSymbol, IRParam, IRValueEntry, NormalizedType
+from ada_ir import AdaSymbol, IRMember, IRParam, IRValueEntry, NormalizedType
 from gen.ada import _group_symbols, _render_package_stub
 from gen.ada_config import (
     c_symbol_to_ada_identifier,
@@ -20,6 +20,7 @@ def _symbol(
     line: int = 1,
     value: str | None = None,
     type_: NormalizedType | None = None,
+    members: list[IRMember] | None = None,
     params: list[IRParam] | None = None,
     entries: list[IRValueEntry] | None = None,
 ) -> AdaSymbol:
@@ -30,6 +31,7 @@ def _symbol(
         origin=SourceOrigin(unit="SDL", header=header, line=line),
         value=value,
         type=type_,
+        members=members or [],
         params=params or [],
         entries=entries or [],
     )
@@ -59,6 +61,9 @@ class AdaConfigTests(unittest.TestCase):
             c_symbol_to_ada_identifier("SDL_IOStreamInterface"),
             "IO_Stream_Interface",
         )
+        self.assertEqual(c_symbol_to_ada_identifier("SDL_Delay"), "Wait_Delay")
+        self.assertEqual(c_symbol_to_ada_identifier("type"), "Kind")
+        self.assertEqual(c_symbol_to_ada_identifier("entry"), "Item")
 
     def test_header_classification_separates_support_and_deferred_work(self):
         self.assertTrue(is_support_header("SDL_stdinc.h"))
@@ -409,6 +414,63 @@ class AdaScaffoldTests(unittest.TestCase):
             "Stream : in SDL.C_Pointers.IO_Stream_Pointer",
             stub,
         )
+
+    def test_render_package_stub_sanitizes_reserved_member_and_param_identifiers(self):
+        stub = _render_package_stub(
+            "SDL.Raw.Haptic",
+            [
+                _symbol(
+                    c_name="SDL_HapticConstant",
+                    kind="struct",
+                    header="SDL3/SDL_haptic.h",
+                    members=[
+                        IRMember(
+                            c_name="type",
+                            type=NormalizedType(
+                                raw="Uint16",
+                                base="Uint16",
+                            ),
+                        ),
+                        IRMember(
+                            c_name="delay",
+                            type=NormalizedType(
+                                raw="Uint16",
+                                base="Uint16",
+                            ),
+                        ),
+                        IRMember(
+                            c_name="end",
+                            type=NormalizedType(
+                                raw="Sint64",
+                                base="Sint64",
+                            ),
+                        ),
+                    ],
+                ),
+                _symbol(
+                    c_name="SDL_GetGamepadStringForType",
+                    kind="function",
+                    header="SDL3/SDL_gamepad.h",
+                    type_=NormalizedType(raw="const char*", base="char", const=True, pointer_depth=1),
+                    params=[
+                        IRParam(
+                            c_name="type",
+                            type=NormalizedType(raw="int", base="int"),
+                        ),
+                        IRParam(
+                            c_name="entry",
+                            type=NormalizedType(raw="int", base="int"),
+                        ),
+                    ],
+                ),
+            ],
+        )
+
+        self.assertIn("Kind : Interfaces.Unsigned_16;", stub)
+        self.assertIn("Delay_Value : Interfaces.Unsigned_16;", stub)
+        self.assertIn("End_Value : Interfaces.Integer_64;", stub)
+        self.assertIn("(Kind : in C.int;", stub)
+        self.assertIn("Item : in C.int) return CS.chars_ptr", stub)
 
 
 if __name__ == "__main__":

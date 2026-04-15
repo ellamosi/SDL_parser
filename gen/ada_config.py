@@ -2,6 +2,83 @@ import os
 import re
 
 
+_ADA_RESERVED_WORDS = {
+    "abort",
+    "abs",
+    "abstract",
+    "accept",
+    "access",
+    "aliased",
+    "all",
+    "and",
+    "array",
+    "at",
+    "begin",
+    "body",
+    "case",
+    "constant",
+    "declare",
+    "delay",
+    "delta",
+    "digits",
+    "do",
+    "else",
+    "elsif",
+    "end",
+    "entry",
+    "exception",
+    "exit",
+    "for",
+    "function",
+    "generic",
+    "goto",
+    "if",
+    "in",
+    "interface",
+    "is",
+    "limited",
+    "loop",
+    "mod",
+    "new",
+    "not",
+    "null",
+    "of",
+    "or",
+    "others",
+    "out",
+    "overriding",
+    "package",
+    "pragma",
+    "private",
+    "procedure",
+    "protected",
+    "raise",
+    "range",
+    "record",
+    "rem",
+    "renames",
+    "requeue",
+    "return",
+    "reverse",
+    "select",
+    "separate",
+    "some",
+    "subtype",
+    "synchronized",
+    "tagged",
+    "task",
+    "terminate",
+    "then",
+    "type",
+    "until",
+    "use",
+    "when",
+    "while",
+    "with",
+    "xor",
+}
+
+
 ADA_CONFIG = {
     "header_packages": {
         "SDL_assert.h": "SDL.Raw.Assert",
@@ -378,12 +455,22 @@ ADA_CONFIG = {
         "SDL_CleanupPropertyCallback": "Cleanup_Callback",
         "SDL_EnumeratePropertiesCallback": "Enumerate_Callback",
         "SDL_ProcessIO": "Process_IO",
+        "SDL_Delay": "Wait_Delay",
         "SDL_DateFormat": "Date_Formats",
         "SDL_TimeFormat": "Time_Formats",
         "SDL_DateTime": "Date_Time",
         "SDL_HAPTIC_CONSTANT": "Haptic_Constant_Flag",
         "SDL_HAPTIC_RAMP": "Haptic_Ramp_Flag",
         "SDL_HAPTIC_CUSTOM": "Haptic_Custom_Flag",
+    },
+    "reserved_identifier_replacements": {
+        "constant": "Constant_Value",
+        "delay": "Delay_Value",
+        "end": "End_Value",
+        "entry": "Item",
+        "function": "Function_Name",
+        "range": "Range_Value",
+        "type": "Kind",
     },
     "enum_literal_names": {
         "SDL_AssertState": {
@@ -772,7 +859,7 @@ def header_to_package_name(header: str | None) -> str | None:
 def c_symbol_to_ada_identifier(name: str) -> str:
     symbol_names = ADA_CONFIG["symbol_ada_names"]
     if name in symbol_names:
-        return symbol_names[name]
+        return sanitize_ada_identifier(symbol_names[name])
 
     if name.startswith("SDL_"):
         name = name[4:]
@@ -782,14 +869,26 @@ def c_symbol_to_ada_identifier(name: str) -> str:
         parts.extend(_IDENTIFIER_SPLIT_REGEX.findall(chunk))
 
     if not parts:
-        return name
+        return sanitize_ada_identifier(name)
 
     normalized = []
     for part in parts:
         lowered = part.lower()
         normalized.append(_TOKEN_OVERRIDES.get(lowered, part.capitalize()))
 
-    return "_".join(normalized)
+    return sanitize_ada_identifier("_".join(normalized))
+
+
+def sanitize_ada_identifier(name: str) -> str:
+    if name.lower() not in _ADA_RESERVED_WORDS:
+        return name
+
+    replacements = ADA_CONFIG.get("reserved_identifier_replacements", {})
+    replacement = replacements.get(name.lower())
+    if replacement is not None:
+        return replacement
+
+    return f"{name}_Value"
 
 
 def package_to_output_file(package_name: str) -> str:
