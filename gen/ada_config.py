@@ -47,6 +47,20 @@ ADA_CONFIG = {
     "symbol_overrides": {
         "SDL_RunApp": {"arg_overrides": {"ArgV": "System.Address"}},
     },
+    "symbol_ada_names": {
+        "SDL_main_func": "Main_Function",
+        "SDL_PropertiesID": "ID",
+        "SDL_PropertyType": "Property_Types",
+        "SDL_CleanupPropertyCallback": "Cleanup_Callback",
+        "SDL_EnumeratePropertiesCallback": "Enumerate_Callback",
+        "SDL_AsyncIOTaskType": "AsyncIO_Task_Types",
+        "SDL_AsyncIOResult": "AsyncIO_Results",
+        "SDL_ProcessIO": "Process_IO",
+        "SDL_DateFormat": "Date_Formats",
+        "SDL_TimeFormat": "Time_Formats",
+        "SDL_DateTime": "Date_Time",
+        "SDL_AsyncIOOutcome": "AsyncIO_Outcome",
+    },
     "bitflag_policy": {
         "default": "integer_subtype_and_constants",
         "enum_allowlist": set(),
@@ -122,6 +136,10 @@ def header_to_package_name(header: str | None) -> str | None:
 
 
 def c_symbol_to_ada_identifier(name: str) -> str:
+    symbol_names = ADA_CONFIG["symbol_ada_names"]
+    if name in symbol_names:
+        return symbol_names[name]
+
     if name.startswith("SDL_"):
         name = name[4:]
 
@@ -135,7 +153,7 @@ def c_symbol_to_ada_identifier(name: str) -> str:
     normalized = []
     for part in parts:
         lowered = part.lower()
-        normalized.append(_TOKEN_OVERRIDES.get(lowered, part))
+        normalized.append(_TOKEN_OVERRIDES.get(lowered, part.capitalize()))
 
     return "_".join(normalized)
 

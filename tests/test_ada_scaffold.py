@@ -34,6 +34,14 @@ class AdaConfigTests(unittest.TestCase):
             "GDK_Suspend_Complete",
         )
         self.assertEqual(
+            c_symbol_to_ada_identifier("SDL_main_func"),
+            "Main_Function",
+        )
+        self.assertEqual(
+            c_symbol_to_ada_identifier("SDL_PropertiesID"),
+            "ID",
+        )
+        self.assertEqual(
             c_symbol_to_ada_identifier("SDL_IOStreamInterface"),
             "IO_Stream_Interface",
         )
