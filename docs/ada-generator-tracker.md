@@ -117,8 +117,10 @@ Current status:
   parsing plus config-driven return and member type overrides for
   `SDL_GetPreferredLocales` and `SDL_Locale`
 - `SDL.Raw.Assert` is not golden-ready yet: it still needs override cleanup for
-  macro noise, `const char *` field mapping, and several handwritten naming
-  conventions before it should be added to the checked-in subset
+  declaration ordering, parameter-mode policy, and package-rename/style
+  differences before it should be added to the checked-in subset
+- member-name overrides are now supported in the Ada renderer, which reduced
+  the `SDL.Raw.Assert` diff without adding header-specific generator branches
 
 - [x] Emit package prelude and package declaration boilerplate.
 - [x] Emit scalar typedefs as Ada `subtype` declarations where appropriate.

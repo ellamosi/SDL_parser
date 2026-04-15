@@ -45,6 +45,38 @@ ADA_CONFIG = {
         "SDL_IOStream": "SDL.C_Pointers.IO_Stream_Pointer",
     },
     "symbol_overrides": {
+        "SDL_AssertionHandler": {
+            "arg_names": {
+                "userdata": "User_Data",
+            },
+            "arg_overrides": {
+                "data": "Assert_Data_Access",
+            },
+        },
+        "SDL_ReportAssertion": {
+            "arg_names": {
+                "func": "Function_Name",
+                "file": "File_Name",
+            },
+            "arg_overrides": {
+                "Data": "Mutable_Assert_Data_Access",
+                "Function_Name": "CS.chars_ptr",
+                "File_Name": "CS.chars_ptr",
+            },
+        },
+        "SDL_SetAssertionHandler": {
+            "arg_names": {
+                "userdata": "User_Data",
+            },
+        },
+        "SDL_GetAssertionHandler": {
+            "arg_names": {
+                "puserdata": "User_Data",
+            },
+        },
+        "SDL_GetAssertionReport": {
+            "return_override": "Assert_Data_Access",
+        },
         "SDL_RunApp": {
             "arg_names": {
                 "argc": "ArgC",
@@ -240,6 +272,7 @@ ADA_CONFIG = {
         },
     },
     "symbol_ada_names": {
+        "SDL_AssertState": "Assert_States",
         "SDL_AppResult": "App_Results",
         "SDL_AppInit_func": "App_Init_Callback",
         "SDL_AppIterate_func": "App_Iterate_Callback",
@@ -259,6 +292,13 @@ ADA_CONFIG = {
         "SDL_AsyncIOOutcome": "AsyncIO_Outcome",
     },
     "enum_literal_names": {
+        "SDL_AssertState": {
+            "SDL_ASSERTION_RETRY": "Retry_Assertion",
+            "SDL_ASSERTION_BREAK": "Break_Assertion",
+            "SDL_ASSERTION_ABORT": "Abort_Assertion",
+            "SDL_ASSERTION_IGNORE": "Ignore_Assertion",
+            "SDL_ASSERTION_ALWAYS_IGNORE": "Always_Ignore_Assertion",
+        },
         "SDL_AppResult": {
             "SDL_APP_CONTINUE": "App_Continue",
             "SDL_APP_SUCCESS": "App_Success",
@@ -309,6 +349,18 @@ ADA_CONFIG = {
         "SDL_PROP_PROCESS_BACKGROUND_BOOLEAN": "Process_Background_Property",
     },
     "ignored_symbols": {
+        "__debugbreak",
+        "SDL_TriggerBreakpoint",
+        "SDL_FUNCTION",
+        "SDL_FILE",
+        "SDL_ASSERT_FILE",
+        "SDL_LINE",
+        "SDL_NULL_WHILE_LOOP_CONDITION",
+        "SDL_disabled_assert",
+        "SDL_assert",
+        "SDL_assert_release",
+        "SDL_assert_paranoid",
+        "SDL_assert_always",
         "SDL_PS2_SKIP_IOP_RESET",
         "main",
         "SDL_AppInit",
@@ -327,6 +379,13 @@ ADA_CONFIG = {
         },
     },
     "package_prelude_declarations": {
+        "SDL.Raw.Assert": [
+            "type Assert_Data;",
+            "type Assert_Data_Access is access constant Assert_Data with",
+            "  Convention => C;",
+            "type Mutable_Assert_Data_Access is access all Assert_Data with",
+            "  Convention => C;",
+        ],
         "SDL.Raw.Main": [
             "subtype Window_Class_Styles is Interfaces.Unsigned_32;",
         ],
@@ -358,10 +417,23 @@ ADA_CONFIG = {
         },
     },
     "package_required_withs": {
+        "SDL.Raw.Assert": ["Interfaces.C.Strings"],
         "SDL.Raw.Main": ["Interfaces"],
         "SDL.Raw.Locale": ["Interfaces.C.Pointers", "Interfaces.C.Strings"],
     },
+    "member_name_overrides": {
+        "SDL_AssertData": {
+            "linenum": "Line_Number",
+            "function": "Function_Name",
+        },
+    },
     "member_type_overrides": {
+        "SDL_AssertData": {
+            "condition": "CS.chars_ptr",
+            "filename": "CS.chars_ptr",
+            "function": "CS.chars_ptr",
+            "next": "Assert_Data_Access",
+        },
         "SDL_Locale": {
             "language": "CS.chars_ptr",
             "country": "CS.chars_ptr",

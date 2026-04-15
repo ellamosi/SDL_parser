@@ -301,7 +301,7 @@ class _PackageRenderer:
 
         lines = [f"   type {name} is record"]
         for member in symbol.members:
-            member_name = c_symbol_to_ada_identifier(member.c_name)
+            member_name = self._member_name(symbol, member.c_name)
             member_override = self._member_type_override(symbol, member.c_name)
             if member_override is not None:
                 member_type = self._use_type(member_override)
@@ -448,6 +448,13 @@ class _PackageRenderer:
             ADA_CONFIG.get("member_type_overrides", {})
             .get(symbol.c_name, {})
             .get(member_name)
+        )
+
+    def _member_name(self, symbol: AdaSymbol, c_name: str) -> str:
+        return (
+            ADA_CONFIG.get("member_name_overrides", {})
+            .get(symbol.c_name, {})
+            .get(c_name, c_symbol_to_ada_identifier(c_name))
         )
 
     def _map_type(
