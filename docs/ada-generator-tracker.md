@@ -334,10 +334,12 @@ Initial default rules:
 
 ## Current Blockers
 
-- End-to-end execution through `python sdl_parser.py gen.ada` is blocked in a
-  fresh checkout until `setup.py/PATH_BY_UNIT` is configured for the local SDL
-  header tree. The Ada scaffold and helper logic are syntax-checked, but this
-  repo state does not yet allow a full generator run without local setup.
+- Local SDL source discovery is now expected to come from the checked-out core
+  SDL tree, preferring `sdl3ada/.deps/SDL` and then sibling `SDL-3.4.4` or
+  `SDL` directories.
+- End-to-end execution through `python sdl_parser.py gen.ada` is currently
+  blocked by missing Python parser dependencies in the available interpreter
+  environment (`pcpp`, `tree_sitter`, and `tree_sitter_c`).
 
 ## Immediate Next Actions
 
