@@ -1,0 +1,153 @@
+import json
+import re
+import subprocess
+import sys
+import unittest
+from pathlib import Path
+
+
+ROOT = Path(__file__).resolve().parent.parent
+MANIFEST_PATH = ROOT / "out" / "ada" / "ada-manifest.json"
+ACTUAL_DIR = ROOT / "out" / "ada" / "src"
+
+PACKAGE_RE = re.compile(r"^package (SDL\.Raw\.[A-Za-z0-9_]+) is$", re.MULTILINE)
+WITH_RE = re.compile(r"^with (SDL\.Raw\.[A-Za-z0-9_]+);$", re.MULTILINE)
+
+
+def _load_generated_packages() -> dict[str, Path]:
+    packages = {}
+    for path in sorted(ACTUAL_DIR.glob("*.ads")):
+        text = path.read_text()
+        match = PACKAGE_RE.search(text)
+        if match is None:
+            continue
+
+        packages[match.group(1)] = path
+    return packages
+
+
+def _package_dependencies(path: Path) -> list[str]:
+    return WITH_RE.findall(path.read_text())
+
+
+def _top_level_declarations(path: Path) -> list[tuple[str, str]]:
+    text = path.read_text()
+    declarations = []
+    for line in text.splitlines():
+        if line.startswith("   type "):
+            name = line.removeprefix("   type ").split()[0]
+            if " is " in line:
+                declarations.append((name, "type_full"))
+            else:
+                declarations.append((name.rstrip(";"), "type_incomplete"))
+        elif line.startswith("   subtype "):
+            name = line.removeprefix("   subtype ").split()[0]
+            declarations.append((name, "subtype"))
+        elif line.startswith("   function "):
+            name = line.removeprefix("   function ").split()[0]
+            declarations.append((name, "function"))
+        elif line.startswith("   procedure "):
+            name = line.removeprefix("   procedure ").split()[0]
+            declarations.append((name, "procedure"))
+        elif line.startswith("   package "):
+            name = line.removeprefix("   package ").split()[0]
+            declarations.append((name, "package"))
+        else:
+            match = re.match(r"^   ([A-Za-z][A-Za-z0-9_]*) : constant\b", line)
+            if match is not None:
+                declarations.append((match.group(1), "constant"))
+
+    return declarations
+
+
+def _find_cycle(graph: dict[str, set[str]]) -> list[str] | None:
+    seen = set()
+    active = []
+    active_set = set()
+
+    def walk(node: str) -> list[str] | None:
+        seen.add(node)
+        active.append(node)
+        active_set.add(node)
+
+        for dependency in sorted(graph[node]):
+            if dependency not in seen:
+                cycle = walk(dependency)
+                if cycle is not None:
+                    return cycle
+            elif dependency in active_set:
+                start = active.index(dependency)
+                return active[start:] + [dependency]
+
+        active.pop()
+        active_set.remove(node)
+        return None
+
+    for node in sorted(graph):
+        if node in seen:
+            continue
+
+        cycle = walk(node)
+        if cycle is not None:
+            return cycle
+
+    return None
+
+
+class AdaSmokeTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        subprocess.run(
+            [sys.executable, "sdl_parser.py", "gen.ada"],
+            cwd=ROOT,
+            check=True,
+        )
+
+    def test_manifest_packages_have_generated_specs(self):
+        manifest = json.loads(MANIFEST_PATH.read_text())
+        expected_packages = set(manifest["packages"])
+        actual_packages = set(_load_generated_packages())
+        self.assertEqual(expected_packages, actual_packages)
+
+    def test_generated_dependency_graph_is_resolved_and_acyclic(self):
+        packages = _load_generated_packages()
+        graph = {}
+
+        for package_name, path in packages.items():
+            dependencies = set(_package_dependencies(path))
+            missing = sorted(dependency for dependency in dependencies if dependency not in packages)
+            self.assertEqual(
+                [],
+                missing,
+                msg=f"{package_name} references missing generated packages: {missing}",
+            )
+            graph[package_name] = dependencies
+
+        cycle = _find_cycle(graph)
+        self.assertIsNone(cycle, msg=f"Generated Ada package dependency cycle: {' -> '.join(cycle or [])}")
+
+    def test_generated_specs_have_no_duplicate_top_level_declarations(self):
+        for package_name, path in sorted(_load_generated_packages().items()):
+            with self.subTest(package=package_name):
+                declarations = _top_level_declarations(path)
+                grouped = {}
+                for name, kind in declarations:
+                    grouped.setdefault(name, []).append(kind)
+
+                duplicates = []
+                for name, kinds in grouped.items():
+                    normalized_kinds = sorted(kinds)
+                    if normalized_kinds == ["type_full", "type_incomplete"]:
+                        continue
+                    if len(normalized_kinds) > 1:
+                        duplicates.append(f"{name} ({', '.join(normalized_kinds)})")
+
+                self.assertEqual(
+                    [],
+                    sorted(duplicates),
+                    msg=f"{package_name} contains duplicate top-level declarations: {duplicates}",
+                )
+
+
+if __name__ == "__main__":
+    unittest.main()

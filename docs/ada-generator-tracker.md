@@ -166,10 +166,14 @@ Current status:
   `SDL_properties.h`, `SDL_process.h`, `SDL_locale.h`, `SDL_asyncio.h`, and
   `SDL_assert.h`
 - the first-wave header corpus is now present under `tests/golden/ada/expected`
+- smoke validation now checks that every manifest package produces a spec, that
+  `SDL.Raw.*` dependencies resolve to generated units without cycles, and that
+  generated specs do not contain duplicate top-level declarations beyond legal
+  incomplete/full type pairs
 
 - [x] Add expected outputs for the first-wave headers.
 - [x] Add diff-based validation against checked-in golden files.
-- [ ] Add smoke checks for dependency ordering and duplicate definitions.
+- [x] Add smoke checks for dependency ordering and duplicate definitions.
 - [ ] Validate generated output inside `sdl3ada`.
 
 Exit criteria:
