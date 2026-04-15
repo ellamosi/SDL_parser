@@ -274,6 +274,15 @@ class AdaSmokeTests(unittest.TestCase):
                     msg=f"{package_name} contains Ada reserved-word identifiers",
                 )
 
+    def test_generated_specs_have_no_unhandled_union_comments(self):
+        for package_name, path in sorted(_load_generated_packages().items()):
+            with self.subTest(package=package_name):
+                self.assertNotIn(
+                    "-- Unhandled: union ",
+                    path.read_text(),
+                    msg=f"{package_name} still contains an unrendered union",
+                )
+
 
 if __name__ == "__main__":
     unittest.main()

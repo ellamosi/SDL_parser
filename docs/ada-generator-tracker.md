@@ -175,6 +175,9 @@ Current status:
   replacement plus targeted symbol overrides such as `SDL_Delay` to
   `Wait_Delay`, and smoke validation checks the generated specs for reserved
   identifier leaks
+- unions now emit as Ada unchecked unions with generated variant enums and
+  sanitized member names; the current non-deferred package set no longer falls
+  back to unhandled union comments
 - `SDL.Raw.AsyncIO` now matches the handwritten raw package closely enough for
   normalized golden comparison; the remaining direct textual diff is generator
   provenance comments plus harmless formatting differences
@@ -189,7 +192,7 @@ Current status:
   plus constants and allowing enum representation only where explicitly
   approved.
 - [x] Emit opaque types and access types.
-- [ ] Emit structs and unions.
+- [x] Emit structs and unions.
 - [x] Emit callbacks as access-to-subprogram types.
 - [x] Emit imported functions and procedures.
 - [x] Emit property macros and other string constants.
@@ -226,6 +229,8 @@ Current status:
   incomplete/full type pairs
 - smoke validation now also checks that generated declarations do not reuse Ada
   reserved words as identifiers
+- smoke validation now also checks that generated packages do not leave unions
+  on the explicit unhandled-comment path
 - `ada-manifest.json` now carries package-level `with` metadata and raw-package
   dependency metadata, and that manifest data is checked against the generated
   specs

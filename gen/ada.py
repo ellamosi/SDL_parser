@@ -258,6 +258,8 @@ class _PackageRenderer:
                 return self._render_opaque(symbol)
             case "struct":
                 return self._render_struct(symbol)
+            case "union":
+                return self._render_union(symbol)
             case "callback":
                 return self._render_callback(symbol)
             case "function":
@@ -375,6 +377,49 @@ class _PackageRenderer:
                 lines.append(f"      {member_name} : {member_type} := {default_expr};")
 
         lines.extend(["   end record with", "     Convention => C;"])
+        return lines
+
+    def _render_union(self, symbol: AdaSymbol) -> list[str]:
+        name = self._symbol_name(symbol)
+        if not symbol.members:
+            return [self._comment_for_symbol(symbol, reason="Union without members")]
+
+        variant_type = f"{name}_Variants"
+        variant_name = "Variant"
+        variant_literals = [
+            f"{self._member_name(symbol, member.c_name)}_Field"
+            for member in symbol.members
+        ]
+
+        lines = [f"   type {variant_type} is", "     ("]
+        for index, literal_name in enumerate(variant_literals):
+            suffix = "," if index + 1 < len(variant_literals) else ");"
+            lines.append(f"      {literal_name}{suffix}")
+
+        lines.append("")
+        lines.append(
+            f"   type {name} ({variant_name} : {variant_type} := {variant_literals[0]}) is record"
+        )
+        lines.append(f"      case {variant_name} is")
+
+        for literal_name, member in zip(variant_literals, symbol.members, strict=True):
+            member_name = self._member_name(symbol, member.c_name)
+            member_override = self._member_type_override(symbol, member.c_name)
+            if member_override is not None:
+                member_type = self._use_type(member_override)
+            else:
+                member_type = self._map_type(symbol, member.type, context="field")
+            lines.append(f"         when {literal_name} =>")
+            lines.append(f"            {member_name} : {member_type};")
+
+        lines.extend(
+            [
+                "      end case;",
+                "   end record with",
+                "     Unchecked_Union,",
+                "     Convention => C;",
+            ]
+        )
         return lines
 
     def _render_callback(self, symbol: AdaSymbol) -> list[str]:

@@ -472,6 +472,84 @@ class AdaScaffoldTests(unittest.TestCase):
         self.assertIn("(Kind : in C.int;", stub)
         self.assertIn("Item : in C.int) return CS.chars_ptr", stub)
 
+    def test_render_package_stub_emits_unchecked_unions(self):
+        stub = _render_package_stub(
+            "SDL.Raw.Haptic",
+            [
+                _symbol(
+                    c_name="SDL_HapticEffectType",
+                    kind="alias",
+                    header="SDL3/SDL_haptic.h",
+                    type_=NormalizedType(raw="Uint16", base="Uint16"),
+                ),
+                _symbol(
+                    c_name="SDL_HapticConstant",
+                    kind="struct",
+                    header="SDL3/SDL_haptic.h",
+                    members=[
+                        IRMember(
+                            c_name="type",
+                            type=NormalizedType(raw="Uint16", base="Uint16"),
+                        )
+                    ],
+                ),
+                _symbol(
+                    c_name="SDL_HapticPeriodic",
+                    kind="struct",
+                    header="SDL3/SDL_haptic.h",
+                    members=[
+                        IRMember(
+                            c_name="type",
+                            type=NormalizedType(raw="Uint16", base="Uint16"),
+                        )
+                    ],
+                ),
+                _symbol(
+                    c_name="SDL_HapticEffect",
+                    kind="union",
+                    header="SDL3/SDL_haptic.h",
+                    members=[
+                        IRMember(
+                            c_name="type",
+                            type=NormalizedType(
+                                raw="SDL_HapticEffectType",
+                                base="SDL_HapticEffectType",
+                            ),
+                        ),
+                        IRMember(
+                            c_name="constant",
+                            type=NormalizedType(
+                                raw="SDL_HapticConstant",
+                                base="SDL_HapticConstant",
+                            ),
+                        ),
+                        IRMember(
+                            c_name="periodic",
+                            type=NormalizedType(
+                                raw="SDL_HapticPeriodic",
+                                base="SDL_HapticPeriodic",
+                            ),
+                        ),
+                    ],
+                ),
+            ],
+        )
+
+        self.assertIn("type Haptic_Effect_Variants is", stub)
+        self.assertIn("Kind_Field,", stub)
+        self.assertIn("Constant_Value_Field,", stub)
+        self.assertIn("Periodic_Field);", stub)
+        self.assertIn(
+            "type Haptic_Effect (Variant : Haptic_Effect_Variants := Kind_Field) is record",
+            stub,
+        )
+        self.assertIn("when Kind_Field =>", stub)
+        self.assertIn("Kind : Haptic_Effect_Type;", stub)
+        self.assertIn("when Constant_Value_Field =>", stub)
+        self.assertIn("Constant_Value : Haptic_Constant;", stub)
+        self.assertIn("Unchecked_Union,", stub)
+        self.assertIn("Convention => C;", stub)
+
 
 if __name__ == "__main__":
     unittest.main()
