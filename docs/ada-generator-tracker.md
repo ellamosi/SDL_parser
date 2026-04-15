@@ -318,6 +318,8 @@ Initial default rules:
   scaffold grouping
 - the generator has now been run successfully against the local SDL 3.4.4 core
   checkout using `python3 sdl_parser.py gen.ada`
+- an initial handwritten golden corpus now exists for `Main`, `Time`,
+  `Properties`, and `Process`, validated through normalized diff tests
 - [ ] generator unit tests for name conversion and type mapping
 - [ ] golden diff tests for first-wave headers
 - [ ] compile generated first-wave packages in isolation where practical
@@ -340,8 +342,9 @@ Initial default rules:
 - No environment blocker is currently stopping Ada generation against the core
   SDL 3.4.4 checkout.
 - The current blockers are generator-shape issues: first-wave golden baselines
-  are still missing, and several emitted names/types still need Ada-specific
-  overrides to match `sdl3ada` conventions more closely.
+  are still incomplete beyond the initial subset, and several emitted
+  names/types still need Ada-specific overrides to match `sdl3ada`
+  conventions more closely.
 
 ## Immediate Next Actions
 
@@ -351,4 +354,5 @@ Initial default rules:
 - [x] scaffold `gen/ada.py` against the IR
 - [x] get `gen.ada` running against the local SDL 3.4.4 checkout
 - [ ] tighten first-wave naming/type overrides from generated-vs-handwritten diff
-- [ ] add the first golden expected outputs from the current `sdl3ada` raw layer
+- [x] add the first golden expected outputs from the current `sdl3ada` raw layer
+- [ ] expand the golden subset to `Assert`, `AsyncIO`, and `Locale`
