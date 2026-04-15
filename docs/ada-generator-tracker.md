@@ -147,8 +147,13 @@ Exit criteria:
 
 ### M5: Golden Subset Validation
 
+Current status:
+
+- checked-in diff-based validation now covers `SDL_main.h`, `SDL_time.h`,
+  `SDL_properties.h`, `SDL_process.h`, and `SDL_locale.h`
+
 - [ ] Add expected outputs for the first-wave headers.
-- [ ] Add diff-based validation against checked-in golden files.
+- [x] Add diff-based validation against checked-in golden files.
 - [ ] Add smoke checks for dependency ordering and duplicate definitions.
 - [ ] Validate generated output inside `sdl3ada`.
 

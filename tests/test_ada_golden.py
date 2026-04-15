@@ -10,6 +10,7 @@ ROOT = Path(__file__).resolve().parent.parent
 EXPECTED_DIR = ROOT / "tests" / "golden" / "ada" / "expected"
 ACTUAL_DIR = ROOT / "out" / "ada" / "src"
 GOLDEN_FILES = (
+    "sdl-raw-locale.ads",
     "sdl-raw-main.ads",
     "sdl-raw-time.ads",
     "sdl-raw-properties.ads",
