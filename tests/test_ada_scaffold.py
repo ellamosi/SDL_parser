@@ -555,6 +555,62 @@ class AdaScaffoldTests(unittest.TestCase):
             stub,
         )
 
+    def test_render_package_stub_uses_support_type_overrides_without_support_withs(self):
+        stub = _render_package_stub(
+            "SDL.Raw.Loadso",
+            [
+                _symbol(
+                    c_name="SDL_LoadFunction",
+                    kind="function",
+                    header="SDL3/SDL_loadso.h",
+                    type_=NormalizedType(
+                        raw="SDL_FunctionPointer",
+                        base="SDL_FunctionPointer",
+                    ),
+                    params=[
+                        IRParam(
+                            c_name="handle",
+                            type=NormalizedType(
+                                raw="SDL_SharedObject*",
+                                base="SDL_SharedObject",
+                                pointer_depth=1,
+                            ),
+                        ),
+                        IRParam(
+                            c_name="name",
+                            type=NormalizedType(
+                                raw="const char*",
+                                base="char",
+                                const=True,
+                                pointer_depth=1,
+                            ),
+                        ),
+                    ],
+                ),
+                _symbol(
+                    c_name="SDL_FunctionPointer",
+                    kind="alias",
+                    header="SDL3/SDL_stdinc.h",
+                    type_=NormalizedType(raw="void*", base="void", pointer_depth=1),
+                ),
+                _symbol(
+                    c_name="SDL_SharedObject",
+                    kind="opaque",
+                    header="SDL3/SDL_loadso.h",
+                ),
+            ],
+        )
+
+        self.assertNotIn("with SDL.Raw.Stdinc;", stub)
+        self.assertIn(
+            "(Handle : in Shared_Object_Access;",
+            stub,
+        )
+        self.assertIn(
+            "Name : in C.char_array) return System.Address",
+            stub,
+        )
+
     def test_render_package_stub_sanitizes_reserved_member_and_param_identifiers(self):
         stub = _render_package_stub(
             "SDL.Raw.Haptic",

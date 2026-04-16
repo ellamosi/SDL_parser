@@ -216,15 +216,18 @@ Current status:
 - symbol templates now allow a config entry to replace a generated declaration
   with curated package-local snippet lines, and `SDL_PropertiesID` now uses
   that path instead of a dedicated post-symbol injection hook
-- blocker: support-header classification for symbols like `SDL_free` is still
-  gated by preprocessing; `_codegen_module_impl.py` currently defines
-  `SDL_stdinc_h_`, so `SDL_stdinc.h` is skipped and those support symbols do
-  not reach the Ada IR yet
+- `SDL_stdinc.h` now reaches the Ada support-header manifest, and the
+  checked-in config classifies the memory/runtime slice around `SDL_malloc`,
+  `SDL_realloc`, `SDL_free`, and the memory-function callback types so those
+  support symbols can be tracked without emitting them into raw packages
+- support-owned helper types such as `SDL_FunctionPointer` can now be mapped
+  through config to Ada support types like `System.Address`, which prevents
+  synthetic `SDL.Raw.Stdinc` dependencies from leaking into generated specs
 
 - [x] Add config-driven symbol overrides.
 - [x] Add config-driven package overrides.
 - [x] Add support for curated helper snippets or templates.
-- [ ] Add support-header classification for symbols like `SDL_free`.
+- [x] Add support-header classification for symbols like `SDL_free`.
 - [x] Add shared opaque-pointer reuse rules for symbols owned by support units.
 
 Exit criteria:
@@ -250,6 +253,8 @@ Current status:
   on the explicit unhandled-comment path
 - smoke validation now also checks that generated packages do not leak
   unresolved `SDL_stdinc.h` scalar aliases such as `Uint8` or `Sint16`
+- smoke validation now also checks that `SDL_stdinc.h` support symbols like
+  `SDL_free` remain present and classified in the manifest
 - `ada-manifest.json` now carries package-level `with` metadata and raw-package
   dependency metadata, and that manifest data is checked against the generated
   specs

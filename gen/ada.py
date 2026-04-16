@@ -100,6 +100,9 @@ def _package_name_for_symbol(symbol: AdaSymbol) -> str | None:
     if header is None:
         return None
 
+    if is_support_header(header):
+        return None
+
     return header_to_package_name(header)
 
 
@@ -1053,6 +1056,15 @@ class _PackageRenderer:
         if reused_type is not None and ty.pointer_depth > 0:
             return self._use_type(reused_type)
 
+        support_type_override = ADA_CONFIG.get("support_type_overrides", {}).get(ty.base)
+        if support_type_override is not None:
+            if ty.pointer_depth == 0:
+                return self._use_type(support_type_override)
+            if ty.pointer_depth == 1:
+                qualifier = "access constant " if ty.const else "access "
+                return self._use_type(f"{qualifier}{support_type_override}")
+            return self._use_type("System.Address")
+
         package_alias = (
             ADA_CONFIG.get("package_scalar_aliases", {})
             .get(self.package_name, {})
@@ -1274,6 +1286,19 @@ def _write_manifest(symbols: list[AdaSymbol]):
         )
         for package_name, package_symbols in sorted(packages.items())
     }
+    support_symbol_classifications = {}
+    configured_support_classes = ADA_CONFIG.get("support_symbol_classifications", {})
+    for header, header_symbols in sorted(support_headers.items()):
+        for symbol in header_symbols:
+            classification = configured_support_classes.get(symbol.c_name)
+            if classification is None:
+                continue
+
+            support_symbol_classifications[symbol.c_name] = {
+                "header": header,
+                "kind": symbol.kind,
+                "classification": classification,
+            }
 
     manifest = {
         "packages": {
@@ -1292,6 +1317,7 @@ def _write_manifest(symbols: list[AdaSymbol]):
             header: [asdict(symbol) for symbol in header_symbols]
             for header, header_symbols in sorted(support_headers.items())
         },
+        "support_symbol_classifications": support_symbol_classifications,
         "deferred_headers": {
             header: [asdict(symbol) for symbol in header_symbols]
             for header, header_symbols in sorted(deferred_headers.items())

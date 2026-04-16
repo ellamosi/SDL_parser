@@ -246,6 +246,51 @@ class AdaSmokeTests(unittest.TestCase):
                     sorted(with_name for with_name in actual_withs if with_name.startswith("SDL.Raw.")),
                 )
 
+    def test_manifest_tracks_classified_stdinc_support_symbols(self):
+        manifest = json.loads(MANIFEST_PATH.read_text())
+        stdinc_symbols = {
+            symbol["c_name"] for symbol in manifest["support_headers"].get("SDL_stdinc.h", [])
+        }
+        classifications = manifest["support_symbol_classifications"]
+
+        self.assertIn("SDL_stdinc.h", manifest["support_headers"])
+        for symbol_name in (
+            "SDL_malloc",
+            "SDL_calloc",
+            "SDL_realloc",
+            "SDL_free",
+            "SDL_malloc_func",
+            "SDL_free_func",
+            "SDL_GetMemoryFunctions",
+            "SDL_SetMemoryFunctions",
+        ):
+            with self.subTest(symbol=symbol_name):
+                self.assertIn(symbol_name, stdinc_symbols)
+                self.assertIn(symbol_name, classifications)
+                self.assertEqual("SDL_stdinc.h", classifications[symbol_name]["header"])
+
+        self.assertEqual(
+            "memory_allocator",
+            classifications["SDL_free"]["classification"],
+        )
+        self.assertEqual(
+            "memory_callback",
+            classifications["SDL_free_func"]["classification"],
+        )
+        self.assertEqual(
+            "memory_management_api",
+            classifications["SDL_GetMemoryFunctions"]["classification"],
+        )
+
+    def test_generated_specs_do_not_reference_synthetic_stdinc_raw_package(self):
+        for package_name, path in sorted(_load_generated_packages().items()):
+            with self.subTest(package=package_name):
+                self.assertNotIn(
+                    "SDL.Raw.Stdinc",
+                    path.read_text(),
+                    msg=f"{package_name} still references synthetic SDL.Raw.Stdinc support package",
+                )
+
     def test_generated_specs_have_no_duplicate_top_level_declarations(self):
         for package_name, path in sorted(_load_generated_packages().items()):
             with self.subTest(package=package_name):

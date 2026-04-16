@@ -586,6 +586,25 @@ ADA_CONFIG = {
             "subtype Floats is C.C_float;",
         ],
     },
+    "support_symbol_classifications": {
+        "SDL_malloc": "memory_allocator",
+        "SDL_calloc": "memory_allocator",
+        "SDL_realloc": "memory_allocator",
+        "SDL_free": "memory_allocator",
+        "SDL_aligned_alloc": "memory_allocator",
+        "SDL_aligned_free": "memory_allocator",
+        "SDL_malloc_func": "memory_callback",
+        "SDL_calloc_func": "memory_callback",
+        "SDL_realloc_func": "memory_callback",
+        "SDL_free_func": "memory_callback",
+        "SDL_GetOriginalMemoryFunctions": "memory_management_api",
+        "SDL_GetMemoryFunctions": "memory_management_api",
+        "SDL_SetMemoryFunctions": "memory_management_api",
+        "SDL_GetNumAllocations": "memory_management_api",
+    },
+    "support_type_overrides": {
+        "SDL_FunctionPointer": "System.Address",
+    },
     "package_declarations_after_symbol": {
         "SDL.Raw.Assert": {
             "SDL_AssertState": [
