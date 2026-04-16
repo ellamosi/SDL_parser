@@ -886,6 +886,41 @@ class AdaScaffoldTests(unittest.TestCase):
             stub,
         )
 
+    def test_render_package_stub_maps_va_list_to_system_address(self):
+        stub = _render_package_stub(
+            "SDL.Raw.Error",
+            [
+                _symbol(
+                    c_name="SDL_SetErrorV",
+                    kind="function",
+                    header="SDL3/SDL_error.h",
+                    type_=NormalizedType(raw="bool", base="bool"),
+                    params=[
+                        IRParam(
+                            c_name="fmt",
+                            type=NormalizedType(
+                                raw="const char*",
+                                base="char",
+                                const=True,
+                                pointer_depth=1,
+                            ),
+                        ),
+                        IRParam(
+                            c_name="ap",
+                            type=NormalizedType(raw="va_list", base="va_list"),
+                        ),
+                    ],
+                ),
+            ],
+        )
+
+        self.assertIn("with System;", stub)
+        self.assertIn(
+            "Fmt : in C.char_array;\n      Ap : in System.Address) return CE.bool",
+            stub,
+        )
+        self.assertNotIn("Va_List", stub)
+
     def test_render_package_stub_overrides_atomic_u32_names_and_getter_access_modes(self):
         stub = _render_package_stub(
             "SDL.Raw.Atomic",

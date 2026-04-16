@@ -227,7 +227,7 @@ package SDL.Raw.IOStream is
    function I_Ovprintf
      (Context : in SDL.C_Pointers.IO_Stream_Pointer;
       Fmt : in C.char_array;
-      Ap : in Va_List) return C.size_t
+      Ap : in System.Address) return C.size_t
    with
      Import        => True,
      Convention    => C,

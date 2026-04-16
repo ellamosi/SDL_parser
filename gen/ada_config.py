@@ -632,6 +632,7 @@ ADA_CONFIG = {
     },
     "support_type_overrides": {
         "SDL_FunctionPointer": "System.Address",
+        "va_list": "System.Address",
     },
     "package_declarations_after_symbol": {
         "SDL.Raw.Assert": {

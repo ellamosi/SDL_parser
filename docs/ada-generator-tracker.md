@@ -368,10 +368,15 @@ Current status:
   fixes the raw SDL 3 surface for `SDL_IOStreamInterface` and also covers
   other callback-member records such as `SDL_VirtualJoystickDesc` and
   `SDL_StorageInterface`
+- `va_list`-typed parameters now map through the support-type override path to
+  `System.Address`, which removes the unresolved `Va_List` leak from generated
+  raw packages including `SDL.Raw.IOStream`, `SDL.Raw.Error`, and
+  `SDL.Raw.Log`
 - a fresh temp-copy `sdl3ada` overlay build confirms that the old
   `SDL.Raw.IOStream` callback-typedef and `IO_Stream_Interface` record-shape
-  failures are gone; the remaining `IOStream` issues are now the planned
-  `RWops` thick-layer adaptation plus unresolved `va_list`
+  failures are gone, and a follow-up fresh overlay build confirms that the
+  `Va_List` failure is gone too; the remaining `IOStream` issues are now the
+  planned `RWops` thick-layer adaptation only
 - there are no deferred headers left in the manifest; if GPU promotion turns
   up generator limits, they now need to be tracked as concrete blockers
 - initial migration decision: yes, migrate more of `sdl3ada`'s direct imports
@@ -576,9 +581,6 @@ Initial default rules:
   surface instead of the generated one. That is now tracked as thick-layer
   adaptation work, not as a reason to add legacy compatibility aliases to the
   thin layer.
-- the generator still emits unresolved `Va_List` references for SDL entry
-  points that take `va_list`, including `SDL.Raw.IOStream`,
-  `SDL.Raw.Error`, and `SDL.Raw.Log`
 - `SDL.Raw.Pixels` still emits comment formatting that triggers `-gnatyc`
   style warnings in `sdl3ada`, but those warnings no longer stop the overlay
   build once the enum-shape issue is fixed.
@@ -608,7 +610,9 @@ Expected to disappear once `RWops` is adapted:
 
 Will remain thin-layer blockers after `RWops` is adapted:
 
-- unresolved `Va_List` in `SDL.Raw.IOStream`
+- no known `SDL.Raw.IOStream` thin-layer blockers remain after the callback
+  and `va_list` fixes; the next check is a fresh overlay build once `RWops`
+  is adapted
 
 Concrete split:
 
@@ -638,7 +642,7 @@ Concrete split:
   typedefs required by SDL 3
 - [x] teach the Ada generator to emit `IO_Stream_Interface` with
   access-to-subprogram fields instead of scalar placeholder fields
-- [ ] decide and implement a curated Ada treatment for `SDL_IOvprintf` /
+- [x] decide and implement a curated Ada treatment for `SDL_IOvprintf` /
   `va_list`
 - [x] align generated atomic raw names with the existing `sdl-atomics.*` layer
 - [x] render `SDL.Raw.Touch` sentinel IDs with unsigned-safe constants
