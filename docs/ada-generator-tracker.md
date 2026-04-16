@@ -301,9 +301,12 @@ Current status:
 - `SDL_surface.h` is also now checked into the Ada golden set, giving the
   support-heavy track its first diff-based regression anchor beyond manifest
   and smoke validation
+- `SDL_events.h` now emits as `SDL.Raw.Events` instead of remaining in the
+  deferred-header manifest, making it the second support-heavy family to move
+  into real Ada package generation
 - the remaining deferred headers are now machine-classified in the manifest:
-  `SDL_events.h`, `SDL_render.h`, and `SDL_video.h` as support-heavy, and
-  `SDL_gpu.h` as GPU-deferred
+  `SDL_render.h` and `SDL_video.h` as support-heavy, and `SDL_gpu.h` as
+  GPU-deferred
 
 - [x] Add second-wave subsystem headers.
 - [ ] Tackle support-heavy families separately.

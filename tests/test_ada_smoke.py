@@ -290,7 +290,6 @@ class AdaSmokeTests(unittest.TestCase):
         self.assertEqual(sorted(deferred_headers), sorted(classifications))
 
         expected = {
-            "SDL_events.h": "support_heavy",
             "SDL_gpu.h": "gpu_deferred",
             "SDL_render.h": "support_heavy",
             "SDL_video.h": "support_heavy",
@@ -325,6 +324,21 @@ class AdaSmokeTests(unittest.TestCase):
 
         surface_path = ACTUAL_DIR / "sdl-raw-surface.ads"
         self.assertTrue(surface_path.exists(), msg="Expected generated SDL.Raw.Surface spec")
+
+    def test_events_header_now_generates_as_a_real_raw_package(self):
+        manifest = json.loads(MANIFEST_PATH.read_text())
+        self.assertIn("SDL.Raw.Events", manifest["packages"])
+        self.assertNotIn("SDL_events.h", manifest["deferred_headers"])
+
+        event_symbols = {
+            symbol["c_name"] for symbol in manifest["packages"]["SDL.Raw.Events"]
+        }
+        self.assertTrue(
+            {"SDL_EventType", "SDL_Event", "SDL_PollEvent", "SDL_WaitEvent"} <= event_symbols
+        )
+
+        events_path = ACTUAL_DIR / "sdl-raw-events.ads"
+        self.assertTrue(events_path.exists(), msg="Expected generated SDL.Raw.Events spec")
 
     def test_generated_specs_have_no_duplicate_top_level_declarations(self):
         for package_name, path in sorted(_load_generated_packages().items()):
