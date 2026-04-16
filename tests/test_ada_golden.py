@@ -13,6 +13,7 @@ GOLDEN_FILES = (
     "sdl-raw-assert.ads",
     "sdl-raw-asyncio.ads",
     "sdl-raw-filesystem.ads",
+    "sdl-raw-iostream.ads",
     "sdl-raw-locale.ads",
     "sdl-raw-main.ads",
     "sdl-raw-mutex.ads",

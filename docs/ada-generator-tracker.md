@@ -241,7 +241,8 @@ Current status:
 
 - checked-in diff-based validation now covers `SDL_main.h`, `SDL_time.h`,
   `SDL_properties.h`, `SDL_process.h`, `SDL_locale.h`, `SDL_asyncio.h`,
-  `SDL_assert.h`, and `SDL_filesystem.h`
+  `SDL_assert.h`, `SDL_filesystem.h`, `SDL_thread.h`, `SDL_mutex.h`,
+  `SDL_system.h`, and `SDL_iostream.h`
 - the first-wave header corpus is now present under `tests/golden/ada/expected`
 - smoke validation now checks that every manifest package produces a spec, that
   `SDL.Raw.*` dependencies resolve to generated units without cycles, and that
@@ -288,21 +289,14 @@ Validation note:
 
 Current status:
 
-- `SDL_filesystem.h` is now checked into the Ada golden set as the first
-  second-wave header, which extends regression coverage beyond the original
-  first-wave subset without yet claiming handwritten-shape parity for the rest
-  of the second-wave families
-- `SDL_thread.h` is now also checked into the Ada golden set, which adds the
-  first callback-heavy threading package from the second-wave list to the
-  diff-based regression corpus
-- `SDL_mutex.h` is now checked into the Ada golden set as the first
-  synchronization-family package from the second-wave list, extending
-  regression coverage for cross-package atomic/thread dependencies
-- `SDL_system.h` is now checked into the Ada golden set, extending the
-  second-wave corpus into platform/system APIs and callback-bearing platform
-  entry points
+- the full tracked second-wave header list is now checked into the Ada golden
+  set: `SDL_filesystem.h`, `SDL_thread.h`, `SDL_mutex.h`, `SDL_system.h`, and
+  `SDL_iostream.h`
+- diff-based regression coverage now spans the original first-wave subset plus
+  the full second-wave list without yet claiming handwritten-shape parity for
+  the heavier deferred families
 
-- [ ] Add second-wave subsystem headers.
+- [x] Add second-wave subsystem headers.
 - [ ] Tackle support-heavy families separately.
 - [ ] Tackle GPU only after the simpler packages are stable.
 - [ ] Decide whether to migrate more of `sdl3ada`'s direct imports into
