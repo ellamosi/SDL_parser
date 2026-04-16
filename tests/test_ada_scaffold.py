@@ -261,6 +261,29 @@ class AdaScaffoldTests(unittest.TestCase):
         self.assertIn("Charging => 2 ** 3);", stub)
         self.assertNotIn("subtype Power_Flags is", stub)
 
+    def test_render_package_stub_continues_enum_values_after_negative_literal(self):
+        stub = _render_package_stub(
+            "SDL.Raw.Surface",
+            [
+                _symbol(
+                    c_name="SDL_ScaleMode",
+                    kind="enum",
+                    header="SDL3/SDL_surface.h",
+                    entries=[
+                        IRValueEntry(c_name="SDL_SCALEMODE_INVALID", value="-1"),
+                        IRValueEntry(c_name="SDL_SCALEMODE_NEAREST", value=None),
+                        IRValueEntry(c_name="SDL_SCALEMODE_LINEAR", value=None),
+                        IRValueEntry(c_name="SDL_SCALEMODE_PIXELART", value=None),
+                    ],
+                ),
+            ],
+        )
+
+        self.assertIn("Scalemode_Invalid => -1,", stub)
+        self.assertIn("Scalemode_Nearest => 0,", stub)
+        self.assertIn("Scalemode_Linear => 1,", stub)
+        self.assertIn("Scalemode_Pixelart => 2);", stub)
+
     def test_render_package_stub_comments_unsupported_bitflag_expressions(self):
         stub = _render_package_stub(
             "SDL.Raw.Mouse",

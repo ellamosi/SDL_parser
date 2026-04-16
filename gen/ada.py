@@ -358,9 +358,20 @@ class _PackageRenderer:
             ]
         )
 
+        next_implicit_value = 0
         for index, entry in enumerate(symbol.entries):
             literal_name = enum_values.get(entry.c_name, self._enum_literal_name(symbol, entry))
-            value = entry.value if entry.value is not None else str(index)
+            if entry.value is not None:
+                value = entry.value
+                parsed_value = self._parse_enum_integer(entry.value)
+                next_implicit_value = None if parsed_value is None else parsed_value + 1
+            else:
+                if next_implicit_value is None:
+                    value = str(index)
+                    next_implicit_value = index + 1
+                else:
+                    value = str(next_implicit_value)
+                    next_implicit_value += 1
             suffix = "," if index + 1 < len(symbol.entries) else ");"
             lines.append(f"      {literal_name} => {value}{suffix}")
 
@@ -927,6 +938,26 @@ class _PackageRenderer:
             return ""
 
         return mode if mode.endswith(" ") else f"{mode} "
+
+    def _parse_enum_integer(self, text: str) -> int | None:
+        literal = text.strip()
+        while (
+            literal.startswith("(")
+            and literal.endswith(")")
+            and self._balanced_parens(literal)
+        ):
+            inner = literal[1:-1].strip()
+            if not inner or inner == literal:
+                break
+            literal = inner
+
+        match = _INTEGER_LITERAL_RE.fullmatch(literal)
+        if match is None:
+            return None
+
+        sign = match.group("sign")
+        body = match.group("body")
+        return int(f"{sign}{body}", 0)
 
     def _integer_const_value(self, text: str) -> _RenderedConst | None:
         match = _INTEGER_LITERAL_RE.fullmatch(text)
