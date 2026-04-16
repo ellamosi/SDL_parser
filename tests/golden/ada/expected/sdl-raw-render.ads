@@ -8,6 +8,7 @@ with System;
 
 with SDL.Raw.Blendmode;
 with SDL.Raw.Events;
+with SDL.Raw.GPU;
 with SDL.Raw.Pixels;
 with SDL.Raw.Properties;
 with SDL.Raw.Rect;
@@ -162,7 +163,7 @@ package SDL.Raw.Render is
    Renderer_Create_Vulkan_Present_Queue_Family_Index_Number_Property : constant String := "SDL.renderer.create.vulkan.present_queue_family_index";
 
    function Create_GPU_Renderer
-     (Device : in System.Address;
+     (Device : in SDL.Raw.GPU.GPU_Device_Access;
       Window : in SDL.Raw.Video.Window_Access) return Renderer_Access
    with
      Import        => True,
@@ -170,7 +171,7 @@ package SDL.Raw.Render is
      External_Name => "SDL_CreateGPURenderer";
 
    function Get_GPU_Renderer_Device
-     (Renderer : in Renderer_Access) return System.Address
+     (Renderer : in Renderer_Access) return SDL.Raw.GPU.GPU_Device_Access
    with
      Import        => True,
      Convention    => C,
@@ -1172,13 +1173,13 @@ package SDL.Raw.Render is
      External_Name => "SDL_GetDefaultTextureScaleMode";
 
    type GPU_Render_State_Create_Info is record
-      Fragment_Shader : System.Address;
+      Fragment_Shader : SDL.Raw.GPU.GPU_Shader_Access;
       Num_Sampler_Bindings : Interfaces.Integer_32;
-      Sampler_Bindings : System.Address;
+      Sampler_Bindings : access constant SDL.Raw.GPU.GPU_Texture_Sampler_Binding;
       Num_Storage_Textures : Interfaces.Integer_32;
-      Storage_Textures : System.Address;
+      Storage_Textures : SDL.Raw.GPU.GPU_Texture_Access;
       Num_Storage_Buffers : Interfaces.Integer_32;
-      Storage_Buffers : System.Address;
+      Storage_Buffers : SDL.Raw.GPU.GPU_Buffer_Access;
       Props : SDL.Raw.Properties.ID;
    end record with
      Convention => C;

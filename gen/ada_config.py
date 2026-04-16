@@ -116,10 +116,8 @@ ADA_CONFIG = {
         "SDL_stdinc.h",
     },
     "deferred_headers": {
-        "SDL_gpu.h",
     },
     "deferred_header_classifications": {
-        "SDL_gpu.h": "gpu_deferred",
     },
     "opaque_pointer_reuse": {
         "SDL_IOStream": "SDL.C_Pointers.IO_Stream_Pointer",
