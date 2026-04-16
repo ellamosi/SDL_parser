@@ -3,6 +3,7 @@ import os
 import re
 from collections import Counter, defaultdict
 from dataclasses import asdict, dataclass
+from string import Formatter
 
 from ada_ir import AdaIRCollector, AdaSymbol, IRParam, NormalizedType
 from gen.ada_config import (
@@ -251,6 +252,10 @@ class _PackageRenderer:
         if symbol.c_name in ADA_CONFIG.get("ignored_symbols", set()):
             return []
 
+        template = self._render_symbol_template(symbol)
+        if template is not None:
+            return template
+
         match symbol.kind:
             case "alias":
                 return self._render_alias(symbol)
@@ -274,6 +279,49 @@ class _PackageRenderer:
                 return self._render_const(symbol)
             case _:
                 return [self._comment_for_symbol(symbol, reason="Unhandled")]
+
+    def _render_symbol_template(self, symbol: AdaSymbol) -> list[str] | None:
+        template = ADA_CONFIG.get("symbol_templates", {}).get(symbol.c_name)
+        if template is None:
+            return None
+
+        context = self._symbol_template_context(symbol)
+        lines = []
+        try:
+            for line in template:
+                if not line:
+                    lines.append("")
+                    continue
+                rendered = Formatter().vformat(line, (), context)
+                lines.append(f"   {rendered}")
+        except KeyError as exc:
+            return [
+                self._comment_for_symbol(
+                    symbol,
+                    reason=f"Invalid symbol template placeholder {exc.args[0]!r}",
+                )
+            ]
+
+        return lines
+
+    def _symbol_template_context(self, symbol: AdaSymbol) -> dict[str, str]:
+        context = {
+            "c_name": symbol.c_name,
+            "name": self._symbol_name(symbol),
+            "package_name": self.package_name,
+            "kind": symbol.kind,
+            "type": "",
+            "return_type": "",
+        }
+
+        if symbol.kind == "alias" and symbol.type is not None:
+            context["type"] = self._map_type(symbol, symbol.type, context="alias")
+        elif symbol.kind == "function":
+            context["return_type"] = self._function_return_type(symbol)
+        elif symbol.type is not None:
+            context["type"] = self._map_type(symbol, symbol.type, context="field")
+
+        return context
 
     def _render_alias(self, symbol: AdaSymbol) -> list[str]:
         if symbol.type is None:

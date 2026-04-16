@@ -577,6 +577,15 @@ ADA_CONFIG = {
             "subtype Times is Interfaces.Integer_64;",
         ],
     },
+    "symbol_templates": {
+        "SDL_PropertiesID": [
+            "subtype {name} is {type};",
+            "",
+            "No_Properties : constant {name} := 0;",
+            "subtype Numbers is Interfaces.Integer_64;",
+            "subtype Floats is C.C_float;",
+        ],
+    },
     "package_declarations_after_symbol": {
         "SDL.Raw.Assert": {
             "SDL_AssertState": [
@@ -609,13 +618,6 @@ ADA_CONFIG = {
                 "   Element            => Locale_Access,",
                 "   Element_Array      => Locale_Access_Array,",
                 "   Default_Terminator => null);",
-            ],
-        },
-        "SDL.Raw.Properties": {
-            "SDL_PropertiesID": [
-                "No_Properties : constant ID := 0;",
-                "subtype Numbers is Interfaces.Integer_64;",
-                "subtype Floats is C.C_float;",
             ],
         },
     },

@@ -182,6 +182,32 @@ class AdaScaffoldTests(unittest.TestCase):
             stub.find("subtype ID is Interfaces.Unsigned_32;"),
         )
 
+    def test_render_package_stub_supports_symbol_templates(self):
+        original_templates = dict(ADA_CONFIG.get("symbol_templates", {}))
+        templates = dict(original_templates)
+        templates["SDL_CustomID"] = [
+            "subtype {name} is {type};",
+            "",
+            'Template_Marker : constant String := "{c_name}";',
+        ]
+
+        with patch.dict(ADA_CONFIG, {"symbol_templates": templates}, clear=False):
+            stub = _render_package_stub(
+                "SDL.Raw.Custom",
+                [
+                    _symbol(
+                        c_name="SDL_CustomID",
+                        kind="alias",
+                        header="SDL3/SDL_custom.h",
+                        type_=NormalizedType(raw="Uint32", base="Uint32"),
+                    ),
+                ],
+            )
+
+        self.assertIn("subtype Custom_Id is Interfaces.Unsigned_32;", stub)
+        self.assertIn('Template_Marker : constant String := "SDL_CustomID";', stub)
+        self.assertEqual(stub.count("subtype Custom_Id is Interfaces.Unsigned_32;"), 1)
+
     def test_render_package_stub_emits_bitflag_subtype_and_safe_constants(self):
         stub = _render_package_stub(
             "SDL.Raw.Init",

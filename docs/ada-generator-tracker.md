@@ -211,9 +211,19 @@ Exit criteria:
 
 ### M4: Override And Overlay Support
 
+Current status:
+
+- symbol templates now allow a config entry to replace a generated declaration
+  with curated package-local snippet lines, and `SDL_PropertiesID` now uses
+  that path instead of a dedicated post-symbol injection hook
+- blocker: support-header classification for symbols like `SDL_free` is still
+  gated by preprocessing; `_codegen_module_impl.py` currently defines
+  `SDL_stdinc_h_`, so `SDL_stdinc.h` is skipped and those support symbols do
+  not reach the Ada IR yet
+
 - [x] Add config-driven symbol overrides.
 - [x] Add config-driven package overrides.
-- [ ] Add support for curated helper snippets or templates.
+- [x] Add support for curated helper snippets or templates.
 - [ ] Add support-header classification for symbols like `SDL_free`.
 - [x] Add shared opaque-pointer reuse rules for symbols owned by support units.
 
