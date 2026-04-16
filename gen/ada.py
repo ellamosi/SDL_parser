@@ -1354,8 +1354,11 @@ class _PackageRenderer:
         return self._use_type("System.Address")
 
     def _use_type(self, type_name: str) -> str:
+        if self.package_name == "SDL.Raw.System" and "System." in type_name:
+            type_name = type_name.replace("System.", "Standard.System.", 1)
+
         stripped = type_name
-        for prefix in ("access constant ", "access all ", "access "):
+        for prefix in ("aliased ", "access constant ", "access all ", "access "):
             if stripped.startswith(prefix):
                 stripped = stripped[len(prefix) :]
                 break

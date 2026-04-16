@@ -390,6 +390,17 @@ Current status:
   `RWops` compatibility blocker is no longer active; the remaining work in
   this plan is validation breadth and migration follow-through rather than a
   known core SDL 3.4.4 raw-layer compile blocker
+- a fresh full temp-copy overlay rerun was then performed against the
+  `sdl3ada` branch that includes commit `382c419`; that rerun confirmed that
+  the old `RWops`, `IOStream`, `System`, `Misc`, and `Mutex` blocker set is
+  cleared, but it exposed the next raw-layer blocker cluster deeper in the
+  generated surface
+- the current first-wave failures after that rerun are:
+  `SDL.Raw.Events` enum ordering (`Event_Display_First`,
+  `Event_Window_First`), visibility-safe unsigned operator rendering in
+  `SDL.Raw.Audio`, `SDL.Raw.Joystick`, `SDL.Raw.Keycode`, and `SDL.Raw.Pen`,
+  plus `SDL.Raw.Pen` sentinel constants that still need the same kind of
+  unsigned-safe treatment already applied to `Touch`
 - there are no deferred headers left in the manifest; if GPU promotion turns
   up generator limits, they now need to be tracked as concrete blockers
 - initial migration decision: yes, migrate more of `sdl3ada`'s direct imports
@@ -590,10 +601,20 @@ Initial default rules:
 
 - No environment blocker is currently stopping Ada generation against the core
   SDL 3.4.4 checkout or `sdl3ada` integration validation.
-- No currently known raw-layer compile blocker remains for the core SDL 3.4.4
-  target. The previous `RWops` compatibility blocker was resolved in sibling
-  `sdl3ada` branch `sdl3-purer-rwops` commit `382c419`; the next follow-up is
-  a fresh full generated-overlay rerun against that branch.
+- The previous `RWops` compatibility blocker was resolved in sibling
+  `sdl3ada` commit `382c419`, and the follow-up full overlay rerun was
+  completed. The current raw-layer compile blockers for the core SDL 3.4.4
+  target are:
+  1. `SDL.Raw.Events` still emits enum declarations whose representation
+     values are not ordered in Ada source order, which currently stops
+     `sdl-raw-events.ads` at `Event_Display_First` and `Event_Window_First`.
+  2. `SDL.Raw.Audio`, `SDL.Raw.Joystick`, `SDL.Raw.Keycode`, and
+     `SDL.Raw.Pen` still emit unsigned-typed constant expressions that rely on
+     operators not directly visible in the generated package, which stops
+     those specs before the thicker wrappers compile.
+  3. `SDL.Raw.Pen` still emits typed sentinel constants that fall outside the
+     target raw ID subtype ranges, which is the same class of issue already
+     fixed earlier for `Touch`.
 
 ## IOStream Boundary Decision
 
@@ -660,6 +681,13 @@ Concrete split:
 - [x] render `SDL.Raw.Touch` sentinel IDs with unsigned-safe constants
 - [x] decide whether to normalize unhandled-comment formatting for `-gnatyc`
   cleanliness once `IOStream` is no longer blocking the overlay build
-- [ ] rerun the full temp-copy `sdl3ada` overlay build against the branch that
-  includes `sdl3-purer-rwops` commit `382c419` to confirm end-to-end parser
-  output integration
+- [x] rerun the full temp-copy `sdl3ada` overlay build against the branch that
+  includes `382c419` to confirm the next end-to-end parser output integration
+  state
+- [ ] fix Ada enum-emission policy for ordered raw compilation in
+  `SDL.Raw.Events`
+- [ ] make unsigned constant emission visibility-safe in `SDL.Raw.Audio`,
+  `SDL.Raw.Joystick`, `SDL.Raw.Keycode`, and `SDL.Raw.Pen`
+- [ ] render `SDL.Raw.Pen` sentinel IDs with unsigned-safe constants
+- [ ] rerun the full temp-copy `sdl3ada` overlay build after the `Events` /
+  unsigned-constant / `Pen` fixes

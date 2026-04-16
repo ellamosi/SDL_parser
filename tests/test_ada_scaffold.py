@@ -921,6 +921,80 @@ class AdaScaffoldTests(unittest.TestCase):
         )
         self.assertNotIn("Va_List", stub)
 
+    def test_render_package_stub_qualifies_system_support_types_inside_raw_system(self):
+        stub = _render_package_stub(
+            "SDL.Raw.System",
+            [
+                _symbol(
+                    c_name="SDL_GetAndroidJNIEnv",
+                    kind="function",
+                    header="SDL3/SDL_system.h",
+                    type_=NormalizedType(raw="void*", base="void", pointer_depth=1),
+                ),
+            ],
+        )
+
+        self.assertIn(
+            "function Get_Android_Jni_Env return Standard.System.Address",
+            stub,
+        )
+        self.assertNotIn("return System.Address", stub)
+
+    def test_render_package_stub_supports_aliased_member_type_overrides(self):
+        stub = _render_package_stub(
+            "SDL.Raw.Mutex",
+            [
+                _symbol(
+                    c_name="SDL_InitState",
+                    kind="struct",
+                    header="SDL3/SDL_mutex.h",
+                    members=[
+                        IRMember(
+                            c_name="status",
+                            type=NormalizedType(
+                                raw="SDL_AtomicInt",
+                                base="SDL_AtomicInt",
+                            ),
+                        ),
+                    ],
+                ),
+            ],
+        )
+
+        self.assertIn("with SDL.Raw.Atomic;", stub)
+        self.assertIn("Status : aliased SDL.Raw.Atomic.Atomic_Int;", stub)
+
+    def test_render_package_stub_preserves_misc_open_url_chars_ptr_surface(self):
+        stub = _render_package_stub(
+            "SDL.Raw.Misc",
+            [
+                _symbol(
+                    c_name="SDL_OpenURL",
+                    kind="function",
+                    header="SDL3/SDL_misc.h",
+                    type_=NormalizedType(raw="bool", base="bool"),
+                    params=[
+                        IRParam(
+                            c_name="url",
+                            type=NormalizedType(
+                                raw="const char*",
+                                base="char",
+                                const=True,
+                                pointer_depth=1,
+                            ),
+                        ),
+                    ],
+                ),
+            ],
+        )
+
+        self.assertIn("with Interfaces.C.Strings;", stub)
+        self.assertIn("package CS renames Interfaces.C.Strings;", stub)
+        self.assertIn(
+            "function Open_URL\n     (URL : in CS.chars_ptr) return CE.bool",
+            stub,
+        )
+
     def test_render_package_stub_uses_gnatyc_safe_unhandled_comment_spacing(self):
         stub = _render_package_stub(
             "SDL.Raw.Pixels",

@@ -453,6 +453,14 @@ ADA_CONFIG = {
                 "a": "access constant System.Address",
             },
         },
+        "SDL_OpenURL": {
+            "arg_names": {
+                "url": "URL",
+            },
+            "arg_overrides": {
+                "url": "CS.chars_ptr",
+            },
+        },
     },
     "symbol_ada_names": {
         "SDL_AssertState": "Assert_States",
@@ -480,7 +488,16 @@ ADA_CONFIG = {
         "SDL_SetAtomicU32": "Set_Atomic_U32",
         "SDL_GetAtomicU32": "Get_Atomic_U32",
         "SDL_AddAtomicU32": "Add_Atomic_U32",
+        "SDL_OpenURL": "Open_URL",
         "SDL_GLContextResetNotification": "Gl_Context_Reset_Notifications",
+        "SDL_RWLock": "RW_Lock",
+        "SDL_CreateRWLock": "Create_RW_Lock",
+        "SDL_LockRWLockForReading": "Lock_RW_Lock_For_Reading",
+        "SDL_LockRWLockForWriting": "Lock_RW_Lock_For_Writing",
+        "SDL_TryLockRWLockForReading": "Try_Lock_RW_Lock_For_Reading",
+        "SDL_TryLockRWLockForWriting": "Try_Lock_RW_Lock_For_Writing",
+        "SDL_UnlockRWLock": "Unlock_RW_Lock",
+        "SDL_DestroyRWLock": "Destroy_RW_Lock",
         "SDL_HAPTIC_CONSTANT": "Haptic_Constant_Flag",
         "SDL_HAPTIC_RAMP": "Haptic_Ramp_Flag",
         "SDL_HAPTIC_CUSTOM": "Haptic_Custom_Flag",
@@ -724,6 +741,9 @@ ADA_CONFIG = {
             "filename": "CS.chars_ptr",
             "function": "CS.chars_ptr",
             "next": "Assert_Data_Access",
+        },
+        "SDL_InitState": {
+            "status": "aliased SDL.Raw.Atomic.Atomic_Int",
         },
         "SDL_Locale": {
             "language": "CS.chars_ptr",
