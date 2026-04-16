@@ -292,6 +292,9 @@ Current status:
   second-wave header, which extends regression coverage beyond the original
   first-wave subset without yet claiming handwritten-shape parity for the rest
   of the second-wave families
+- `SDL_thread.h` is now also checked into the Ada golden set, which adds the
+  first callback-heavy threading package from the second-wave list to the
+  diff-based regression corpus
 
 - [ ] Add second-wave subsystem headers.
 - [ ] Tackle support-heavy families separately.
