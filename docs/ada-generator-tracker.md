@@ -313,11 +313,19 @@ Current status:
 - the remaining deferred headers are now machine-classified in the manifest:
   `SDL_render.h` and `SDL_video.h` as support-heavy, and `SDL_gpu.h` as
   GPU-deferred
+- initial migration decision: yes, migrate more of `sdl3ada`'s direct imports
+  into generated `SDL.Raw.*`, but only header family by header family after
+  that family is generated and golden-covered
+- first migration candidates are now clear from the current `sdl3ada` sources:
+  `sdl-events-events.adb` carries 21 direct SDL imports that line up with
+  `SDL.Raw.Events`, and `sdl-video-surfaces.adb` carries 59 direct SDL imports
+  that largely line up with `SDL.Raw.Surface`; support-owned calls like
+  `SDL_free` still stay outside that first migration wave
 
 - [x] Add second-wave subsystem headers.
 - [ ] Tackle support-heavy families separately.
 - [ ] Tackle GPU only after the simpler packages are stable.
-- [ ] Decide whether to migrate more of `sdl3ada`'s direct imports into
+- [x] Decide whether to migrate more of `sdl3ada`'s direct imports into
   generated `SDL.Raw.*`.
 
 Exit criteria:
