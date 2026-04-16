@@ -85,6 +85,7 @@ ADA_CONFIG = {
         "SDL_asyncio.h": "SDL.Raw.AsyncIO",
         "SDL_atomic.h": "SDL.Raw.Atomic",
         "SDL_clipboard.h": "SDL.Raw.Clipboard",
+        "SDL_events.h": "SDL.Raw.Events",
         "SDL_filesystem.h": "SDL.Raw.Filesystem",
         "SDL_gpu.h": "SDL.Raw.GPU",
         "SDL_init.h": "SDL.Raw.Init",
@@ -96,6 +97,7 @@ ADA_CONFIG = {
         "SDL_process.h": "SDL.Raw.Process",
         "SDL_properties.h": "SDL.Raw.Properties",
         "SDL_storage.h": "SDL.Raw.Storage",
+        "SDL_surface.h": "SDL.Raw.Surface",
         "SDL_system.h": "SDL.Raw.System",
         "SDL_thread.h": "SDL.Raw.Thread",
         "SDL_time.h": "SDL.Raw.Time",
@@ -112,11 +114,14 @@ ADA_CONFIG = {
         "SDL_stdinc.h",
     },
     "deferred_headers": {
-        "SDL_events.h",
         "SDL_gpu.h",
         "SDL_render.h",
-        "SDL_surface.h",
         "SDL_video.h",
+    },
+    "deferred_header_classifications": {
+        "SDL_gpu.h": "gpu_deferred",
+        "SDL_render.h": "support_heavy",
+        "SDL_video.h": "support_heavy",
     },
     "opaque_pointer_reuse": {
         "SDL_IOStream": "SDL.C_Pointers.IO_Stream_Pointer",

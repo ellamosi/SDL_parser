@@ -358,9 +358,35 @@ class _PackageRenderer:
             ]
         )
 
+        resolved_entry_values: dict[str, int] = {}
+        next_implicit_value = 0
         for index, entry in enumerate(symbol.entries):
             literal_name = enum_values.get(entry.c_name, self._enum_literal_name(symbol, entry))
-            value = entry.value if entry.value is not None else str(index)
+            if entry.value is not None:
+                rendered = self._render_enum_integer_expression(
+                    entry.value,
+                    resolved_entry_values,
+                )
+                if rendered is None:
+                    value = entry.value
+                    parsed_value = self._parse_enum_integer(entry.value)
+                else:
+                    value, parsed_value = rendered
+
+                next_implicit_value = None if parsed_value is None else parsed_value + 1
+            else:
+                if next_implicit_value is None:
+                    value = str(index)
+                    parsed_value = index
+                    next_implicit_value = index + 1
+                else:
+                    value = str(next_implicit_value)
+                    parsed_value = next_implicit_value
+                    next_implicit_value += 1
+
+            if parsed_value is not None:
+                resolved_entry_values[entry.c_name] = parsed_value
+
             suffix = "," if index + 1 < len(symbol.entries) else ");"
             lines.append(f"      {literal_name} => {value}{suffix}")
 
@@ -928,6 +954,90 @@ class _PackageRenderer:
 
         return mode if mode.endswith(" ") else f"{mode} "
 
+    def _parse_enum_integer(self, text: str) -> int | None:
+        literal = text.strip()
+        while (
+            literal.startswith("(")
+            and literal.endswith(")")
+            and self._balanced_parens(literal)
+        ):
+            inner = literal[1:-1].strip()
+            if not inner or inner == literal:
+                break
+            literal = inner
+
+        match = _INTEGER_LITERAL_RE.fullmatch(literal)
+        if match is None:
+            return None
+
+        sign = match.group("sign")
+        body = match.group("body")
+        return int(f"{sign}{body}", 0)
+
+    def _render_enum_integer_expression(
+        self,
+        text: str,
+        resolved_entry_values: dict[str, int],
+    ) -> tuple[str, int] | None:
+        literal = text.strip()
+        if not literal:
+            return None
+
+        while (
+            literal.startswith("(")
+            and literal.endswith(")")
+            and self._balanced_parens(literal)
+        ):
+            inner = literal[1:-1].strip()
+            if not inner or inner == literal:
+                break
+            literal = inner
+
+        cast_match = _CONST_CAST_RE.match(literal)
+        if cast_match is not None:
+            return self._render_enum_integer_expression(
+                cast_match.group(2),
+                resolved_entry_values,
+            )
+
+        if "|" in literal:
+            parts = self._split_top_level(literal, "|")
+            if len(parts) > 1:
+                rendered_parts = [
+                    self._render_enum_integer_expression(part, resolved_entry_values)
+                    for part in parts
+                ]
+                if any(part is None for part in rendered_parts):
+                    return None
+
+                value = 0
+                for _, part_value in rendered_parts:
+                    value |= part_value
+
+                return str(value), value
+
+        if "<<" in literal:
+            parts = self._split_top_level(literal, "<<")
+            if len(parts) == 2:
+                left = self._render_enum_integer_expression(parts[0], resolved_entry_values)
+                right = self._render_enum_integer_expression(parts[1], resolved_entry_values)
+                if left is None or right is None:
+                    return None
+
+                value = left[1] << right[1]
+                return str(value), value
+
+        normalized = self._normalize_numeric_literal(literal)
+        parsed = self._parse_enum_integer(literal)
+        if normalized is not None and parsed is not None:
+            return normalized, parsed
+
+        if literal in resolved_entry_values:
+            value = resolved_entry_values[literal]
+            return str(value), value
+
+        return None
+
     def _integer_const_value(self, text: str) -> _RenderedConst | None:
         match = _INTEGER_LITERAL_RE.fullmatch(text)
         if match is None:
@@ -1300,6 +1410,15 @@ def _write_manifest(symbols: list[AdaSymbol]):
                 "classification": classification,
             }
 
+    configured_deferred_classes = ADA_CONFIG.get("deferred_header_classifications", {})
+    deferred_header_classifications = {
+        header: {
+            "classification": configured_deferred_classes.get(header, "deferred"),
+            "symbol_count": len(header_symbols),
+        }
+        for header, header_symbols in sorted(deferred_headers.items())
+    }
+
     manifest = {
         "packages": {
             package_name: [asdict(symbol) for symbol in package_symbols]
@@ -1322,6 +1441,7 @@ def _write_manifest(symbols: list[AdaSymbol]):
             header: [asdict(symbol) for symbol in header_symbols]
             for header, header_symbols in sorted(deferred_headers.items())
         },
+        "deferred_header_classifications": deferred_header_classifications,
         "unmapped_headers": {
             header: [asdict(symbol) for symbol in header_symbols]
             for header, header_symbols in sorted(unmapped_headers.items())

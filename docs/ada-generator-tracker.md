@@ -242,7 +242,7 @@ Current status:
 - checked-in diff-based validation now covers `SDL_main.h`, `SDL_time.h`,
   `SDL_properties.h`, `SDL_process.h`, `SDL_locale.h`, `SDL_asyncio.h`,
   `SDL_assert.h`, `SDL_filesystem.h`, `SDL_thread.h`, `SDL_mutex.h`,
-  `SDL_system.h`, and `SDL_iostream.h`
+  `SDL_system.h`, `SDL_iostream.h`, and `SDL_surface.h`
 - the first-wave header corpus is now present under `tests/golden/ada/expected`
 - smoke validation now checks that every manifest package produces a spec, that
   `SDL.Raw.*` dependencies resolve to generated units without cycles, and that
@@ -295,6 +295,24 @@ Current status:
 - diff-based regression coverage now spans the original first-wave subset plus
   the full second-wave list without yet claiming handwritten-shape parity for
   the heavier deferred families
+- `SDL_surface.h` now emits as `SDL.Raw.Surface` instead of remaining in the
+  deferred-header manifest only, which makes it the first formerly deferred
+  support-heavy family to move into real Ada package generation
+- `SDL_surface.h` is also now checked into the Ada golden set, giving the
+  support-heavy track its first diff-based regression anchor beyond manifest
+  and smoke validation
+- `SDL_events.h` now emits as `SDL.Raw.Events` instead of remaining in the
+  deferred-header manifest, making it the second support-heavy family to move
+  into real Ada package generation
+- `SDL_events.h` is also now checked into the Ada golden set, so the
+  support-heavy track has diff-based regression anchors for both
+  `SDL_surface.h` and `SDL_events.h`
+- support-heavy promotion exposed and fixed a generator bug in enum
+  representation rendering: C-style integer literals, same-enum references,
+  and simple `|` expressions are now reduced to Ada-static integer values
+- the remaining deferred headers are now machine-classified in the manifest:
+  `SDL_render.h` and `SDL_video.h` as support-heavy, and `SDL_gpu.h` as
+  GPU-deferred
 
 - [x] Add second-wave subsystem headers.
 - [ ] Tackle support-heavy families separately.

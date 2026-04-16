@@ -12,6 +12,7 @@ ACTUAL_DIR = ROOT / "out" / "ada" / "src"
 GOLDEN_FILES = (
     "sdl-raw-assert.ads",
     "sdl-raw-asyncio.ads",
+    "sdl-raw-events.ads",
     "sdl-raw-filesystem.ads",
     "sdl-raw-iostream.ads",
     "sdl-raw-locale.ads",
@@ -20,6 +21,7 @@ GOLDEN_FILES = (
     "sdl-raw-time.ads",
     "sdl-raw-properties.ads",
     "sdl-raw-process.ads",
+    "sdl-raw-surface.ads",
     "sdl-raw-system.ads",
     "sdl-raw-thread.ads",
 )

@@ -282,6 +282,25 @@ class AdaSmokeTests(unittest.TestCase):
             classifications["SDL_GetMemoryFunctions"]["classification"],
         )
 
+    def test_manifest_tracks_deferred_header_classifications(self):
+        manifest = json.loads(MANIFEST_PATH.read_text())
+        deferred_headers = manifest["deferred_headers"]
+        classifications = manifest["deferred_header_classifications"]
+
+        self.assertEqual(sorted(deferred_headers), sorted(classifications))
+
+        expected = {
+            "SDL_gpu.h": "gpu_deferred",
+            "SDL_render.h": "support_heavy",
+            "SDL_video.h": "support_heavy",
+        }
+        self.assertEqual(expected, {header: data["classification"] for header, data in classifications.items()})
+
+        for header, data in classifications.items():
+            with self.subTest(header=header):
+                self.assertGreater(data["symbol_count"], 0)
+                self.assertEqual(data["symbol_count"], len(deferred_headers[header]))
+
     def test_generated_specs_do_not_reference_synthetic_stdinc_raw_package(self):
         for package_name, path in sorted(_load_generated_packages().items()):
             with self.subTest(package=package_name):
@@ -290,6 +309,57 @@ class AdaSmokeTests(unittest.TestCase):
                     path.read_text(),
                     msg=f"{package_name} still references synthetic SDL.Raw.Stdinc support package",
                 )
+
+    def test_generated_specs_do_not_leave_c_enum_representation_syntax(self):
+        pattern = re.compile(r"=>\s*(?:0x|\(?SDL_[A-Z0-9_]+)")
+
+        for package_name, path in sorted(_load_generated_packages().items()):
+            with self.subTest(package=package_name):
+                bad_lines = []
+                for lineno, line in enumerate(path.read_text().splitlines(), start=1):
+                    stripped = line.strip()
+                    if stripped.startswith("--"):
+                        continue
+                    if "External_Name =>" in line:
+                        continue
+                    if pattern.search(line):
+                        bad_lines.append(f"{lineno}: {stripped}")
+
+                self.assertEqual(
+                    [],
+                    bad_lines,
+                    msg=f"{package_name} still contains C-style enum representation syntax: {bad_lines}",
+                )
+
+    def test_surface_header_now_generates_as_a_real_raw_package(self):
+        manifest = json.loads(MANIFEST_PATH.read_text())
+        self.assertIn("SDL.Raw.Surface", manifest["packages"])
+        self.assertNotIn("SDL_surface.h", manifest["deferred_headers"])
+
+        surface_symbols = {
+            symbol["c_name"] for symbol in manifest["packages"]["SDL.Raw.Surface"]
+        }
+        self.assertTrue(
+            {"SDL_Surface", "SDL_CreateSurface", "SDL_DestroySurface"} <= surface_symbols
+        )
+
+        surface_path = ACTUAL_DIR / "sdl-raw-surface.ads"
+        self.assertTrue(surface_path.exists(), msg="Expected generated SDL.Raw.Surface spec")
+
+    def test_events_header_now_generates_as_a_real_raw_package(self):
+        manifest = json.loads(MANIFEST_PATH.read_text())
+        self.assertIn("SDL.Raw.Events", manifest["packages"])
+        self.assertNotIn("SDL_events.h", manifest["deferred_headers"])
+
+        event_symbols = {
+            symbol["c_name"] for symbol in manifest["packages"]["SDL.Raw.Events"]
+        }
+        self.assertTrue(
+            {"SDL_EventType", "SDL_Event", "SDL_PollEvent", "SDL_WaitEvent"} <= event_symbols
+        )
+
+        events_path = ACTUAL_DIR / "sdl-raw-events.ads"
+        self.assertTrue(events_path.exists(), msg="Expected generated SDL.Raw.Events spec")
 
     def test_generated_specs_have_no_duplicate_top_level_declarations(self):
         for package_name, path in sorted(_load_generated_packages().items()):
