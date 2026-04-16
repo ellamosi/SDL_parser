@@ -438,6 +438,21 @@ ADA_CONFIG = {
                 "dwHighDateTime": "High_Date_Time",
             }
         },
+        "SDL_GetAtomicInt": {
+            "arg_overrides": {
+                "a": "access constant Atomic_Int",
+            },
+        },
+        "SDL_GetAtomicU32": {
+            "arg_overrides": {
+                "a": "access constant Atomic_U32",
+            },
+        },
+        "SDL_GetAtomicPointer": {
+            "arg_overrides": {
+                "a": "access constant System.Address",
+            },
+        },
     },
     "symbol_ada_names": {
         "SDL_AssertState": "Assert_States",
@@ -460,6 +475,11 @@ ADA_CONFIG = {
         "SDL_DateFormat": "Date_Formats",
         "SDL_TimeFormat": "Time_Formats",
         "SDL_DateTime": "Date_Time",
+        "SDL_AtomicU32": "Atomic_U32",
+        "SDL_CompareAndSwapAtomicU32": "Compare_And_Swap_Atomic_U32",
+        "SDL_SetAtomicU32": "Set_Atomic_U32",
+        "SDL_GetAtomicU32": "Get_Atomic_U32",
+        "SDL_AddAtomicU32": "Add_Atomic_U32",
         "SDL_GLContextResetNotification": "Gl_Context_Reset_Notifications",
         "SDL_HAPTIC_CONSTANT": "Haptic_Constant_Flag",
         "SDL_HAPTIC_RAMP": "Haptic_Ramp_Flag",

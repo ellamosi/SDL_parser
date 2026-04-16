@@ -67,6 +67,11 @@ class AdaConfigTests(unittest.TestCase):
             c_symbol_to_ada_identifier("SDL_GLContextResetNotification"),
             "Gl_Context_Reset_Notifications",
         )
+        self.assertEqual(c_symbol_to_ada_identifier("SDL_AtomicU32"), "Atomic_U32")
+        self.assertEqual(
+            c_symbol_to_ada_identifier("SDL_GetAtomicU32"),
+            "Get_Atomic_U32",
+        )
         self.assertEqual(c_symbol_to_ada_identifier("SDL_Delay"), "Wait_Delay")
         self.assertEqual(c_symbol_to_ada_identifier("type"), "Kind")
         self.assertEqual(c_symbol_to_ada_identifier("entry"), "Item")
@@ -727,6 +732,97 @@ class AdaScaffoldTests(unittest.TestCase):
         )
         self.assertIn(
             "Name : in C.char_array) return System.Address",
+            stub,
+        )
+
+    def test_render_package_stub_overrides_atomic_u32_names_and_getter_access_modes(self):
+        stub = _render_package_stub(
+            "SDL.Raw.Atomic",
+            [
+                _symbol(
+                    c_name="SDL_AtomicInt",
+                    kind="struct",
+                    header="SDL3/SDL_atomic.h",
+                    members=[
+                        IRMember(
+                            c_name="value",
+                            type=NormalizedType(raw="int", base="int"),
+                        ),
+                    ],
+                ),
+                _symbol(
+                    c_name="SDL_GetAtomicInt",
+                    kind="function",
+                    header="SDL3/SDL_atomic.h",
+                    type_=NormalizedType(raw="int", base="int"),
+                    params=[
+                        IRParam(
+                            c_name="a",
+                            type=NormalizedType(
+                                raw="SDL_AtomicInt*",
+                                base="SDL_AtomicInt",
+                                pointer_depth=1,
+                            ),
+                        ),
+                    ],
+                ),
+                _symbol(
+                    c_name="SDL_AtomicU32",
+                    kind="struct",
+                    header="SDL3/SDL_atomic.h",
+                    members=[
+                        IRMember(
+                            c_name="value",
+                            type=NormalizedType(raw="Uint32", base="Uint32"),
+                        ),
+                    ],
+                ),
+                _symbol(
+                    c_name="SDL_GetAtomicU32",
+                    kind="function",
+                    header="SDL3/SDL_atomic.h",
+                    type_=NormalizedType(raw="Uint32", base="Uint32"),
+                    params=[
+                        IRParam(
+                            c_name="a",
+                            type=NormalizedType(
+                                raw="SDL_AtomicU32*",
+                                base="SDL_AtomicU32",
+                                pointer_depth=1,
+                            ),
+                        ),
+                    ],
+                ),
+                _symbol(
+                    c_name="SDL_GetAtomicPointer",
+                    kind="function",
+                    header="SDL3/SDL_atomic.h",
+                    type_=NormalizedType(raw="void*", base="void", pointer_depth=1),
+                    params=[
+                        IRParam(
+                            c_name="a",
+                            type=NormalizedType(
+                                raw="void**",
+                                base="void",
+                                pointer_depth=2,
+                            ),
+                        ),
+                    ],
+                ),
+            ],
+        )
+
+        self.assertIn("type Atomic_U32 is record", stub)
+        self.assertIn(
+            "function Get_Atomic_Int\n     (A : access constant Atomic_Int) return C.int",
+            stub,
+        )
+        self.assertIn(
+            "function Get_Atomic_U32\n     (A : access constant Atomic_U32) return Interfaces.Unsigned_32",
+            stub,
+        )
+        self.assertIn(
+            "function Get_Atomic_Pointer\n     (A : access constant System.Address) return System.Address",
             stub,
         )
 

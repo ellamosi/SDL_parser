@@ -341,6 +341,10 @@ Current status:
   the `Gl_Context_Reset_Notification` symbol clash in `SDL.Raw.Video`, and a
   fresh temp-copy overlay build confirms that `Video` is no longer in the
   remaining blocker list
+- a follow-up atomic override set now preserves `Atomic_U32`/`Get_Atomic_U32`
+  naming and uses `access constant` for raw getter parameters, and a fresh
+  temp-copy overlay build confirms that atomic support is no longer in the
+  remaining blocker list
 - there are no deferred headers left in the manifest; if GPU promotion turns
   up generator limits, they now need to be tracked as concrete blockers
 - initial migration decision: yes, migrate more of `sdl3ada`'s direct imports
@@ -551,10 +555,6 @@ Initial default rules:
   exposes an unresolved `Va_List`, and handwritten `sdl-rwops.ads` expects
   older raw names like `Status`, `Stream_Access`, and `Create_Interface`
   that the generated package does not yet provide.
-- `SDL.Raw.Atomic` naming and access-mode details still diverge from the
-  handwritten `sdl-atomics.*` layer, which currently expects names like
-  `Atomic_U32` and `Compare_And_Swap_Atomic_U32` instead of the generated
-  `U_32` forms.
 
 ## Immediate Next Actions
 
@@ -571,4 +571,4 @@ Initial default rules:
 - [x] resolve the `SDL.Raw.Video` GL reset-notification naming conflict
 - [ ] decide whether `sdl-rwops.ads` should adapt to generated `SDL.Raw.IOStream`
   names or whether the generator should emit compatibility aliases
-- [ ] align generated atomic raw names with the existing `sdl-atomics.*` layer
+- [x] align generated atomic raw names with the existing `sdl-atomics.*` layer
