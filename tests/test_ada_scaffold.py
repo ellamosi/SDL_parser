@@ -1,7 +1,14 @@
 import unittest
 from unittest.mock import patch
 
-from ada_ir import AdaSymbol, IRMember, IRParam, IRValueEntry, NormalizedType
+from ada_ir import (
+    AdaSymbol,
+    FunctionSignature,
+    IRMember,
+    IRParam,
+    IRValueEntry,
+    NormalizedType,
+)
 from gen.ada import _group_symbols, _render_package_stub
 from gen.ada_config import (
     ADA_CONFIG,
@@ -426,6 +433,108 @@ class AdaScaffoldTests(unittest.TestCase):
         self.assertIn("Alpha => 16#10#,", stub)
         self.assertIn("Beta => 16,", stub)
         self.assertIn("Gamma => 17);", stub)
+
+    def test_render_package_stub_emits_callback_types_for_function_pointer_members(self):
+        stub = _render_package_stub(
+            "SDL.Raw.IOStream",
+            [
+                _symbol(
+                    c_name="SDL_IOStatus",
+                    kind="enum",
+                    header="SDL3/SDL_iostream.h",
+                    entries=[
+                        IRValueEntry(c_name="SDL_IO_STATUS_READY", value="0"),
+                    ],
+                ),
+                _symbol(
+                    c_name="SDL_IOStreamInterface",
+                    kind="struct",
+                    header="SDL3/SDL_iostream.h",
+                    members=[
+                        IRMember(
+                            c_name="size",
+                            type=NormalizedType(
+                                raw="Sint64 (*)(void *userdata)",
+                                base="Sint64",
+                                function_pointer=FunctionSignature(
+                                    return_type=NormalizedType(
+                                        raw="Sint64",
+                                        base="Sint64",
+                                    ),
+                                    params=[
+                                        IRParam(
+                                            c_name="userdata",
+                                            type=NormalizedType(
+                                                raw="void*",
+                                                base="void",
+                                                pointer_depth=1,
+                                            ),
+                                        ),
+                                    ],
+                                ),
+                            ),
+                        ),
+                        IRMember(
+                            c_name="read",
+                            type=NormalizedType(
+                                raw="size_t (*)(void *userdata, void *ptr, size_t size, SDL_IOStatus *status)",
+                                base="size_t",
+                                function_pointer=FunctionSignature(
+                                    return_type=NormalizedType(
+                                        raw="size_t",
+                                        base="size_t",
+                                    ),
+                                    params=[
+                                        IRParam(
+                                            c_name="userdata",
+                                            type=NormalizedType(
+                                                raw="void*",
+                                                base="void",
+                                                pointer_depth=1,
+                                            ),
+                                        ),
+                                        IRParam(
+                                            c_name="ptr",
+                                            type=NormalizedType(
+                                                raw="void*",
+                                                base="void",
+                                                pointer_depth=1,
+                                            ),
+                                        ),
+                                        IRParam(
+                                            c_name="size",
+                                            type=NormalizedType(
+                                                raw="size_t",
+                                                base="size_t",
+                                            ),
+                                        ),
+                                        IRParam(
+                                            c_name="status",
+                                            type=NormalizedType(
+                                                raw="SDL_IOStatus*",
+                                                base="SDL_IOStatus",
+                                                pointer_depth=1,
+                                            ),
+                                        ),
+                                    ],
+                                ),
+                            ),
+                        ),
+                    ],
+                ),
+            ],
+        )
+
+        self.assertIn(
+            "type Size_Callback is access function\n     (Userdata : in System.Address) return Interfaces.Integer_64",
+            stub,
+        )
+        self.assertIn(
+            "type Read_Callback is access function\n     (Userdata : in System.Address;\n      Ptr : in System.Address;\n      Size : in C.size_t;\n      Status : access IO_Status) return C.size_t",
+            stub,
+        )
+        self.assertIn("Size : Size_Callback;", stub)
+        self.assertIn("Read : Read_Callback;", stub)
 
     def test_render_package_stub_comments_unsupported_bitflag_expressions(self):
         stub = _render_package_stub(

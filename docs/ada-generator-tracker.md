@@ -361,9 +361,17 @@ Current status:
 - that decision removes generator pressure to preserve old names like
   `Status`, `Stream_Access`, and `Windows_Handle_Property` purely for thick
   compatibility, but it does not remove the remaining thin-layer `IOStream`
-  work: the generator still needs correct callback typedefs, a correct
-  `IO_Stream_Interface` function-pointer record shape, and a curated Ada
-  treatment for `SDL_IOvprintf` / `va_list`
+  work: the generator still needs a curated Ada treatment for
+  `SDL_IOvprintf` / `va_list`
+- the Ada generator now emits access-to-subprogram callback typedefs for
+  anonymous function-pointer members in generated structs and unions, which
+  fixes the raw SDL 3 surface for `SDL_IOStreamInterface` and also covers
+  other callback-member records such as `SDL_VirtualJoystickDesc` and
+  `SDL_StorageInterface`
+- a fresh temp-copy `sdl3ada` overlay build confirms that the old
+  `SDL.Raw.IOStream` callback-typedef and `IO_Stream_Interface` record-shape
+  failures are gone; the remaining `IOStream` issues are now the planned
+  `RWops` thick-layer adaptation plus unresolved `va_list`
 - there are no deferred headers left in the manifest; if GPU promotion turns
   up generator limits, they now need to be tracked as concrete blockers
 - initial migration decision: yes, migrate more of `sdl3ada`'s direct imports
@@ -568,16 +576,9 @@ Initial default rules:
   surface instead of the generated one. That is now tracked as thick-layer
   adaptation work, not as a reason to add legacy compatibility aliases to the
   thin layer.
-- `SDL.Raw.IOStream` still has three real thin-layer gaps even after that
-  boundary decision:
-  1. the generated spec exposes an unresolved `Va_List`
-  2. the generated spec does not yet emit the `Size_Callback`,
-     `Seek_Callback`, `Read_Callback`, `Write_Callback`, `Flush_Callback`, and
-     `Close_Callback` callback typedefs that SDL 3's `SDL_IOStreamInterface`
-     requires
-  3. the generated `IO_Stream_Interface` record does not yet model SDL 3's
-     function-pointer fields correctly, so adapting `RWops` alone will not
-     make custom-interface use compile
+- the generator still emits unresolved `Va_List` references for SDL entry
+  points that take `va_list`, including `SDL.Raw.IOStream`,
+  `SDL.Raw.Error`, and `SDL.Raw.Log`
 - `SDL.Raw.Pixels` still emits comment formatting that triggers `-gnatyc`
   style warnings in `sdl3ada`, but those warnings no longer stop the overlay
   build once the enum-shape issue is fixed.
@@ -608,8 +609,6 @@ Expected to disappear once `RWops` is adapted:
 Will remain thin-layer blockers after `RWops` is adapted:
 
 - unresolved `Va_List` in `SDL.Raw.IOStream`
-- missing `SDL_IOStreamInterface` callback typedef emission
-- incorrect `IO_Stream_Interface` record shape in generated raw output
 
 Concrete split:
 
@@ -635,9 +634,9 @@ Concrete split:
 - [ ] adapt `sdl-rwops.ads` and `sdl-rwops.adb` to the generated
   `SDL.Raw.IOStream` naming surface where the mismatch is only compatibility
   naming
-- [ ] teach the Ada generator to emit the `SDL_IOStreamInterface` callback
+- [x] teach the Ada generator to emit the `SDL_IOStreamInterface` callback
   typedefs required by SDL 3
-- [ ] teach the Ada generator to emit `IO_Stream_Interface` with
+- [x] teach the Ada generator to emit `IO_Stream_Interface` with
   access-to-subprogram fields instead of scalar placeholder fields
 - [ ] decide and implement a curated Ada treatment for `SDL_IOvprintf` /
   `va_list`
