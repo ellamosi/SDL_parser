@@ -291,6 +291,21 @@ class AdaSmokeTests(unittest.TestCase):
                     msg=f"{package_name} still references synthetic SDL.Raw.Stdinc support package",
                 )
 
+    def test_surface_header_now_generates_as_a_real_raw_package(self):
+        manifest = json.loads(MANIFEST_PATH.read_text())
+        self.assertIn("SDL.Raw.Surface", manifest["packages"])
+        self.assertNotIn("SDL_surface.h", manifest["deferred_headers"])
+
+        surface_symbols = {
+            symbol["c_name"] for symbol in manifest["packages"]["SDL.Raw.Surface"]
+        }
+        self.assertTrue(
+            {"SDL_Surface", "SDL_CreateSurface", "SDL_DestroySurface"} <= surface_symbols
+        )
+
+        surface_path = ACTUAL_DIR / "sdl-raw-surface.ads"
+        self.assertTrue(surface_path.exists(), msg="Expected generated SDL.Raw.Surface spec")
+
     def test_generated_specs_have_no_duplicate_top_level_declarations(self):
         for package_name, path in sorted(_load_generated_packages().items()):
             with self.subTest(package=package_name):

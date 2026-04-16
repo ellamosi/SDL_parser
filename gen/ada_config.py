@@ -96,6 +96,7 @@ ADA_CONFIG = {
         "SDL_process.h": "SDL.Raw.Process",
         "SDL_properties.h": "SDL.Raw.Properties",
         "SDL_storage.h": "SDL.Raw.Storage",
+        "SDL_surface.h": "SDL.Raw.Surface",
         "SDL_system.h": "SDL.Raw.System",
         "SDL_thread.h": "SDL.Raw.Thread",
         "SDL_time.h": "SDL.Raw.Time",
@@ -115,7 +116,6 @@ ADA_CONFIG = {
         "SDL_events.h",
         "SDL_gpu.h",
         "SDL_render.h",
-        "SDL_surface.h",
         "SDL_video.h",
     },
     "opaque_pointer_reuse": {

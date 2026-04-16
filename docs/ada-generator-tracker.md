@@ -295,6 +295,9 @@ Current status:
 - diff-based regression coverage now spans the original first-wave subset plus
   the full second-wave list without yet claiming handwritten-shape parity for
   the heavier deferred families
+- `SDL_surface.h` now emits as `SDL.Raw.Surface` instead of remaining in the
+  deferred-header manifest only, which makes it the first formerly deferred
+  support-heavy family to move into real Ada package generation
 
 - [x] Add second-wave subsystem headers.
 - [ ] Tackle support-heavy families separately.
