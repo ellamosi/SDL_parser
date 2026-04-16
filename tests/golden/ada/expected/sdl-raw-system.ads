@@ -6,6 +6,8 @@ with Interfaces.C.Extensions;
 with Interfaces.C.Strings;
 with System;
 
+with SDL.Raw.Video;
+
 package SDL.Raw.System is
    pragma Preelaborate;
 
@@ -31,14 +33,14 @@ package SDL.Raw.System is
      External_Name => "SDL_SetWindowsMessageHook";
 
    function Get_Direct_3_D_9_Adapter_Index
-     (Display_Id : in Display_Id) return C.int
+     (Display_Id : in SDL.Raw.Video.Display_Id) return C.int
    with
      Import        => True,
      Convention    => C,
      External_Name => "SDL_GetDirect3D9AdapterIndex";
 
    function Get_Dxgi_Output_Info
-     (Display_Id : in Display_Id;
+     (Display_Id : in SDL.Raw.Video.Display_Id;
       Adapter_Index : access C.int;
       Output_Index : access C.int) return CE.bool
    with
@@ -81,7 +83,7 @@ package SDL.Raw.System is
    with Convention => C;
 
    function Seti_Os_Animation_Callback
-     (Window : in System.Address;
+     (Window : in SDL.Raw.Video.Window_Access;
       Interval : in C.int;
       Callback : in I_Os_Animation_Callback;
       Callback_Param : in System.Address) return CE.bool

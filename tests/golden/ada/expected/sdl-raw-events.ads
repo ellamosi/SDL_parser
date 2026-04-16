@@ -16,6 +16,7 @@ with SDL.Raw.Power;
 with SDL.Raw.Scancode;
 with SDL.Raw.Sensor;
 with SDL.Raw.Touch;
+with SDL.Raw.Video;
 
 package SDL.Raw.Events is
    pragma Preelaborate;
@@ -291,7 +292,7 @@ package SDL.Raw.Events is
       Kind : Event_Type;
       Reserved : Interfaces.Unsigned_32;
       Timestamp : Interfaces.Unsigned_64;
-      Display_Id : Display_Id;
+      Display_Id : SDL.Raw.Video.Display_Id;
       Data_1 : Interfaces.Integer_32;
       Data_2 : Interfaces.Integer_32;
    end record with
@@ -301,7 +302,7 @@ package SDL.Raw.Events is
       Kind : Event_Type;
       Reserved : Interfaces.Unsigned_32;
       Timestamp : Interfaces.Unsigned_64;
-      Window_Id : Window_Id;
+      Window_Id : SDL.Raw.Video.Window_Id;
       Data_1 : Interfaces.Integer_32;
       Data_2 : Interfaces.Integer_32;
    end record with
@@ -319,7 +320,7 @@ package SDL.Raw.Events is
       Kind : Event_Type;
       Reserved : Interfaces.Unsigned_32;
       Timestamp : Interfaces.Unsigned_64;
-      Window_Id : Window_Id;
+      Window_Id : SDL.Raw.Video.Window_Id;
       Which : SDL.Raw.Keyboard.Keyboard_Id;
       Scancode : SDL.Raw.Scancode.Scancode;
       Key : SDL.Raw.Keycode.Keycode;
@@ -334,7 +335,7 @@ package SDL.Raw.Events is
       Kind : Event_Type;
       Reserved : Interfaces.Unsigned_32;
       Timestamp : Interfaces.Unsigned_64;
-      Window_Id : Window_Id;
+      Window_Id : SDL.Raw.Video.Window_Id;
       Text : access constant C.char;
       Start : Interfaces.Integer_32;
       Length : Interfaces.Integer_32;
@@ -345,7 +346,7 @@ package SDL.Raw.Events is
       Kind : Event_Type;
       Reserved : Interfaces.Unsigned_32;
       Timestamp : Interfaces.Unsigned_64;
-      Window_Id : Window_Id;
+      Window_Id : SDL.Raw.Video.Window_Id;
       Candidates : System.Address;
       Num_Candidates : Interfaces.Integer_32;
       Selected_Candidate : Interfaces.Integer_32;
@@ -360,7 +361,7 @@ package SDL.Raw.Events is
       Kind : Event_Type;
       Reserved : Interfaces.Unsigned_32;
       Timestamp : Interfaces.Unsigned_64;
-      Window_Id : Window_Id;
+      Window_Id : SDL.Raw.Video.Window_Id;
       Text : access constant C.char;
    end record with
      Convention => C;
@@ -377,7 +378,7 @@ package SDL.Raw.Events is
       Kind : Event_Type;
       Reserved : Interfaces.Unsigned_32;
       Timestamp : Interfaces.Unsigned_64;
-      Window_Id : Window_Id;
+      Window_Id : SDL.Raw.Video.Window_Id;
       Which : SDL.Raw.Mouse.Mouse_Id;
       State : SDL.Raw.Mouse.Mouse_Button_Flags;
       X : C.C_float;
@@ -391,7 +392,7 @@ package SDL.Raw.Events is
       Kind : Event_Type;
       Reserved : Interfaces.Unsigned_32;
       Timestamp : Interfaces.Unsigned_64;
-      Window_Id : Window_Id;
+      Window_Id : SDL.Raw.Video.Window_Id;
       Which : SDL.Raw.Mouse.Mouse_Id;
       Button : Interfaces.Unsigned_8;
       Down : CE.bool;
@@ -406,7 +407,7 @@ package SDL.Raw.Events is
       Kind : Event_Type;
       Reserved : Interfaces.Unsigned_32;
       Timestamp : Interfaces.Unsigned_64;
-      Window_Id : Window_Id;
+      Window_Id : SDL.Raw.Video.Window_Id;
       Which : SDL.Raw.Mouse.Mouse_Id;
       X : C.C_float;
       Y : C.C_float;
@@ -570,7 +571,7 @@ package SDL.Raw.Events is
       Kind : Event_Type;
       Reserved : Interfaces.Unsigned_32;
       Timestamp : Interfaces.Unsigned_64;
-      Window_Id : Window_Id;
+      Window_Id : SDL.Raw.Video.Window_Id;
    end record with
      Convention => C;
 
@@ -585,7 +586,7 @@ package SDL.Raw.Events is
       Dx : C.C_float;
       Dy : C.C_float;
       Pressure : C.C_float;
-      Window_Id : Window_Id;
+      Window_Id : SDL.Raw.Video.Window_Id;
    end record with
      Convention => C;
 
@@ -594,7 +595,7 @@ package SDL.Raw.Events is
       Reserved : Interfaces.Unsigned_32;
       Timestamp : Interfaces.Unsigned_64;
       Scale : C.C_float;
-      Window_Id : Window_Id;
+      Window_Id : SDL.Raw.Video.Window_Id;
    end record with
      Convention => C;
 
@@ -602,7 +603,7 @@ package SDL.Raw.Events is
       Kind : Event_Type;
       Reserved : Interfaces.Unsigned_32;
       Timestamp : Interfaces.Unsigned_64;
-      Window_Id : Window_Id;
+      Window_Id : SDL.Raw.Video.Window_Id;
       Which : SDL.Raw.Pen.Pen_Id;
    end record with
      Convention => C;
@@ -611,7 +612,7 @@ package SDL.Raw.Events is
       Kind : Event_Type;
       Reserved : Interfaces.Unsigned_32;
       Timestamp : Interfaces.Unsigned_64;
-      Window_Id : Window_Id;
+      Window_Id : SDL.Raw.Video.Window_Id;
       Which : SDL.Raw.Pen.Pen_Id;
       Pen_State : SDL.Raw.Pen.Pen_Input_Flags;
       X : C.C_float;
@@ -623,7 +624,7 @@ package SDL.Raw.Events is
       Kind : Event_Type;
       Reserved : Interfaces.Unsigned_32;
       Timestamp : Interfaces.Unsigned_64;
-      Window_Id : Window_Id;
+      Window_Id : SDL.Raw.Video.Window_Id;
       Which : SDL.Raw.Pen.Pen_Id;
       Pen_State : SDL.Raw.Pen.Pen_Input_Flags;
       X : C.C_float;
@@ -637,7 +638,7 @@ package SDL.Raw.Events is
       Kind : Event_Type;
       Reserved : Interfaces.Unsigned_32;
       Timestamp : Interfaces.Unsigned_64;
-      Window_Id : Window_Id;
+      Window_Id : SDL.Raw.Video.Window_Id;
       Which : SDL.Raw.Pen.Pen_Id;
       Pen_State : SDL.Raw.Pen.Pen_Input_Flags;
       X : C.C_float;
@@ -651,7 +652,7 @@ package SDL.Raw.Events is
       Kind : Event_Type;
       Reserved : Interfaces.Unsigned_32;
       Timestamp : Interfaces.Unsigned_64;
-      Window_Id : Window_Id;
+      Window_Id : SDL.Raw.Video.Window_Id;
       Which : SDL.Raw.Pen.Pen_Id;
       Pen_State : SDL.Raw.Pen.Pen_Input_Flags;
       X : C.C_float;
@@ -665,7 +666,7 @@ package SDL.Raw.Events is
       Kind : Event_Type;
       Reserved : Interfaces.Unsigned_32;
       Timestamp : Interfaces.Unsigned_64;
-      Window_Id : Window_Id;
+      Window_Id : SDL.Raw.Video.Window_Id;
       X : C.C_float;
       Y : C.C_float;
       Source : access constant C.char;
@@ -704,7 +705,7 @@ package SDL.Raw.Events is
       Kind : Interfaces.Unsigned_32;
       Reserved : Interfaces.Unsigned_32;
       Timestamp : Interfaces.Unsigned_64;
-      Window_Id : Window_Id;
+      Window_Id : SDL.Raw.Video.Window_Id;
       Code : Interfaces.Integer_32;
       Data_1 : System.Address;
       Data_2 : System.Address;
@@ -1000,7 +1001,7 @@ package SDL.Raw.Events is
      External_Name => "SDL_RegisterEvents";
 
    function Get_Window_From_Event
-     (Event : access constant Event) return System.Address
+     (Event : access constant Event) return SDL.Raw.Video.Window_Access
    with
      Import        => True,
      Convention    => C,

@@ -291,8 +291,6 @@ class AdaSmokeTests(unittest.TestCase):
 
         expected = {
             "SDL_gpu.h": "gpu_deferred",
-            "SDL_render.h": "support_heavy",
-            "SDL_video.h": "support_heavy",
         }
         self.assertEqual(expected, {header: data["classification"] for header, data in classifications.items()})
 
@@ -360,6 +358,36 @@ class AdaSmokeTests(unittest.TestCase):
 
         events_path = ACTUAL_DIR / "sdl-raw-events.ads"
         self.assertTrue(events_path.exists(), msg="Expected generated SDL.Raw.Events spec")
+
+    def test_video_header_now_generates_as_a_real_raw_package(self):
+        manifest = json.loads(MANIFEST_PATH.read_text())
+        self.assertIn("SDL.Raw.Video", manifest["packages"])
+        self.assertNotIn("SDL_video.h", manifest["deferred_headers"])
+
+        video_symbols = {
+            symbol["c_name"] for symbol in manifest["packages"]["SDL.Raw.Video"]
+        }
+        self.assertTrue(
+            {"SDL_DisplayID", "SDL_WindowID", "SDL_Window", "SDL_CreateWindow"} <= video_symbols
+        )
+
+        video_path = ACTUAL_DIR / "sdl-raw-video.ads"
+        self.assertTrue(video_path.exists(), msg="Expected generated SDL.Raw.Video spec")
+
+    def test_render_header_now_generates_as_a_real_raw_package(self):
+        manifest = json.loads(MANIFEST_PATH.read_text())
+        self.assertIn("SDL.Raw.Render", manifest["packages"])
+        self.assertNotIn("SDL_render.h", manifest["deferred_headers"])
+
+        render_symbols = {
+            symbol["c_name"] for symbol in manifest["packages"]["SDL.Raw.Render"]
+        }
+        self.assertTrue(
+            {"SDL_Renderer", "SDL_Texture", "SDL_CreateRenderer", "SDL_RenderPresent"} <= render_symbols
+        )
+
+        render_path = ACTUAL_DIR / "sdl-raw-render.ads"
+        self.assertTrue(render_path.exists(), msg="Expected generated SDL.Raw.Render spec")
 
     def test_generated_specs_have_no_duplicate_top_level_declarations(self):
         for package_name, path in sorted(_load_generated_packages().items()):

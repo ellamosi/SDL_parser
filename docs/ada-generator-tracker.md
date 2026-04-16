@@ -307,17 +307,37 @@ Current status:
 - `SDL_events.h` is also now checked into the Ada golden set, so the
   support-heavy track has diff-based regression anchors for both
   `SDL_surface.h` and `SDL_events.h`
+- `SDL_video.h` is now targeted as `SDL.Raw.Video` instead of remaining in the
+  deferred-header manifest, which makes it the third support-heavy family to
+  move into real Ada package generation
+- `SDL_video.h` is also now checked into the Ada golden set, which extends
+  diff-based regression coverage deeper into the window/display support-heavy
+  path
+- `SDL_render.h` is now targeted as `SDL.Raw.Render` instead of remaining in
+  the deferred-header manifest, which makes it the fourth support-heavy
+  family to move into real Ada package generation
+- `SDL_render.h` is also now checked into the Ada golden set, so the
+  non-GPU support-heavy families are all generated and covered by diff-based
+  regression tests: `SDL_surface.h`, `SDL_events.h`, `SDL_video.h`, and
+  `SDL_render.h`
 - support-heavy promotion exposed and fixed a generator bug in enum
   representation rendering: C-style integer literals, same-enum references,
   and simple `|` expressions are now reduced to Ada-static integer values
 - the remaining deferred headers are now machine-classified in the manifest:
-  `SDL_render.h` and `SDL_video.h` as support-heavy, and `SDL_gpu.h` as
-  GPU-deferred
+  `SDL_gpu.h` as GPU-deferred
+- initial migration decision: yes, migrate more of `sdl3ada`'s direct imports
+  into generated `SDL.Raw.*`, but only header family by header family after
+  that family is generated and golden-covered
+- first migration candidates are now clear from the current `sdl3ada` sources:
+  `sdl-events-events.adb` carries 21 direct SDL imports that line up with
+  `SDL.Raw.Events`, and `sdl-video-surfaces.adb` carries 59 direct SDL imports
+  that largely line up with `SDL.Raw.Surface`; support-owned calls like
+  `SDL_free` still stay outside that first migration wave
 
 - [x] Add second-wave subsystem headers.
-- [ ] Tackle support-heavy families separately.
+- [x] Tackle support-heavy families separately.
 - [ ] Tackle GPU only after the simpler packages are stable.
-- [ ] Decide whether to migrate more of `sdl3ada`'s direct imports into
+- [x] Decide whether to migrate more of `sdl3ada`'s direct imports into
   generated `SDL.Raw.*`.
 
 Exit criteria:
