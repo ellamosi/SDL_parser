@@ -784,6 +784,7 @@ ADA_CONFIG = {
     "bitflag_policy": {
         "default": "integer_subtype_and_constants",
         "enum_allowlist": set(),
+        "symbol_policies": {},
     },
 }
 

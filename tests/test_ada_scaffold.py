@@ -1,8 +1,10 @@
 import unittest
+from unittest.mock import patch
 
 from ada_ir import AdaSymbol, IRMember, IRParam, IRValueEntry, NormalizedType
 from gen.ada import _group_symbols, _render_package_stub
 from gen.ada_config import (
+    ADA_CONFIG,
     c_symbol_to_ada_identifier,
     header_to_package_name,
     is_deferred_header,
@@ -201,6 +203,38 @@ class AdaScaffoldTests(unittest.TestCase):
         self.assertIn("Init_Audio : constant Init_Flags := 16#00000010#;", stub)
         self.assertIn("Init_Video : constant Init_Flags := 2 ** 5;", stub)
 
+    def test_render_package_stub_emits_allowlisted_bitflags_as_enums(self):
+        original_policy = dict(ADA_CONFIG["bitflag_policy"])
+        policy = dict(original_policy)
+        policy["enum_allowlist"] = set(original_policy.get("enum_allowlist", set()))
+        policy["enum_allowlist"].add("SDL_PowerFlags")
+
+        with patch.dict(ADA_CONFIG, {"bitflag_policy": policy}, clear=False):
+            stub = _render_package_stub(
+                "SDL.Raw.Power",
+                [
+                    _symbol(
+                        c_name="SDL_PowerFlags",
+                        kind="bitflag",
+                        header="SDL3/SDL_power.h",
+                        type_=NormalizedType(raw="Uint32", base="Uint32"),
+                        entries=[
+                            IRValueEntry(c_name="SDL_POWER_UNKNOWN", value="0"),
+                            IRValueEntry(c_name="SDL_POWER_CHARGING", value="(1u << 3)"),
+                        ],
+                    ),
+                ],
+            )
+
+        self.assertIn("type Power_Flags is", stub)
+        self.assertIn("Convention => C,", stub)
+        self.assertIn("Size       => Interfaces.Unsigned_32'Size;", stub)
+        self.assertIn("Unknown,", stub)
+        self.assertIn("Charging)", stub)
+        self.assertIn("Unknown => 0,", stub)
+        self.assertIn("Charging => 2 ** 3);", stub)
+        self.assertNotIn("subtype Power_Flags is", stub)
+
     def test_render_package_stub_comments_unsupported_bitflag_expressions(self):
         stub = _render_package_stub(
             "SDL.Raw.Mouse",
@@ -223,6 +257,36 @@ class AdaScaffoldTests(unittest.TestCase):
         self.assertIn("subtype Mouse_Button_Flags is Interfaces.Unsigned_32;", stub)
         self.assertIn(
             "-- Unhandled bitflag value: Button_Lmask",
+            stub,
+        )
+
+    def test_render_package_stub_comments_underivable_enum_bitflags(self):
+        original_policy = dict(ADA_CONFIG["bitflag_policy"])
+        policy = dict(original_policy)
+        policy["enum_allowlist"] = set(original_policy.get("enum_allowlist", set()))
+        policy["enum_allowlist"].add("SDL_MouseButtonFlags")
+
+        with patch.dict(ADA_CONFIG, {"bitflag_policy": policy}, clear=False):
+            stub = _render_package_stub(
+                "SDL.Raw.Mouse",
+                [
+                    _symbol(
+                        c_name="SDL_MouseButtonFlags",
+                        kind="bitflag",
+                        header="SDL3/SDL_mouse.h",
+                        type_=NormalizedType(raw="Uint32", base="Uint32"),
+                        entries=[
+                            IRValueEntry(
+                                c_name="SDL_BUTTON_LMASK",
+                                value="SDL_BUTTON_MASK(SDL_BUTTON_LEFT)",
+                            ),
+                        ],
+                    ),
+                ],
+            )
+
+        self.assertIn(
+            "-- Enum bitflag policy requires derivable values (Button_Lmask):",
             stub,
         )
 

@@ -315,12 +315,17 @@ class _PackageRenderer:
         if symbol.type is None:
             return [self._comment_for_symbol(symbol, reason="Bitflag without type metadata")]
 
-        policy = ADA_CONFIG.get("bitflag_policy", {}).get(
-            "default",
-            "integer_subtype_and_constants",
-        )
-        if policy != "integer_subtype_and_constants":
-            return [self._comment_for_symbol(symbol, reason=f"Unsupported bitflag policy {policy!r}")]
+        policy = self._bitflag_policy(symbol)
+        if policy == "integer_subtype_and_constants":
+            return self._render_bitflag_as_integer_subtype(symbol)
+        if policy == "enum_with_representation":
+            return self._render_bitflag_as_enum(symbol)
+
+        return [self._comment_for_symbol(symbol, reason=f"Unsupported bitflag policy {policy!r}")]
+
+    def _render_bitflag_as_integer_subtype(self, symbol: AdaSymbol) -> list[str]:
+        if symbol.type is None:
+            return [self._comment_for_symbol(symbol, reason="Bitflag without type metadata")]
 
         name = self._symbol_name(symbol)
         target = self._map_type(symbol, symbol.type, context="alias")
@@ -343,6 +348,57 @@ class _PackageRenderer:
             lines.append(
                 f"   {entry_names[entry.c_name]} : constant {name} := {expression};"
             )
+
+        return lines
+
+    def _render_bitflag_as_enum(self, symbol: AdaSymbol) -> list[str]:
+        if symbol.type is None:
+            return [self._comment_for_symbol(symbol, reason="Bitflag without type metadata")]
+        if not symbol.entries:
+            return [self._comment_for_symbol(symbol, reason="Bitflag without entries")]
+
+        name = self._symbol_name(symbol)
+        target = self._map_type(symbol, symbol.type, context="alias")
+        entry_names = {
+            entry.c_name: self._bitflag_entry_name(symbol, entry.c_name)
+            for entry in symbol.entries
+        }
+        entry_values = {}
+        for entry in symbol.entries:
+            expression = self._bitflag_expression(symbol, entry.value, entry_names)
+            if expression is None:
+                return [
+                    self._comment_for_symbol(
+                        symbol,
+                        reason=(
+                            "Enum bitflag policy requires derivable values"
+                            f" ({entry_names[entry.c_name]})"
+                        ),
+                    )
+                ]
+            entry_values[entry.c_name] = expression
+
+        lines = [f"   type {name} is", "     ("]
+        for index, entry in enumerate(symbol.entries):
+            literal_name = entry_names[entry.c_name]
+            suffix = "," if index + 1 < len(symbol.entries) else ")"
+            lines.append(f"      {literal_name}{suffix}")
+
+        lines.extend(
+            [
+                "   with",
+                "     Convention => C,",
+                f"     Size       => {target}'Size;",
+                "",
+                f"   for {name} use",
+                "     (",
+            ]
+        )
+
+        for index, entry in enumerate(symbol.entries):
+            literal_name = entry_names[entry.c_name]
+            suffix = "," if index + 1 < len(symbol.entries) else ");"
+            lines.append(f"      {literal_name} => {entry_values[entry.c_name]}{suffix}")
 
         return lines
 
@@ -603,6 +659,17 @@ class _PackageRenderer:
             .get(symbol.c_name, {})
             .get(c_name, c_symbol_to_ada_identifier(c_name))
         )
+
+    def _bitflag_policy(self, symbol: AdaSymbol) -> str:
+        config = ADA_CONFIG.get("bitflag_policy", {})
+        symbol_policies = config.get("symbol_policies", {})
+        if symbol.c_name in symbol_policies:
+            return symbol_policies[symbol.c_name]
+
+        if symbol.c_name in config.get("enum_allowlist", set()):
+            return "enum_with_representation"
+
+        return config.get("default", "integer_subtype_and_constants")
 
     def _const_value(
         self,

@@ -178,6 +178,10 @@ Current status:
 - unions now emit as Ada unchecked unions with generated variant enums and
   sanitized member names; the current non-deferred package set no longer falls
   back to unhandled union comments
+- bitflag policy selection now honors the checked-in config: the default
+  remains integer subtype plus constants, while explicitly allowlisted symbols
+  can render as Ada enums with representation clauses when all flag values are
+  derivable
 - `SDL.Raw.AsyncIO` now matches the handwritten raw package closely enough for
   normalized golden comparison; the remaining direct textual diff is generator
   provenance comments plus harmless formatting differences
@@ -188,7 +192,7 @@ Current status:
 - [x] Emit package prelude and package declaration boilerplate.
 - [x] Emit scalar typedefs as Ada `subtype` declarations where appropriate.
 - [x] Emit enums with representation clauses.
-- [ ] Emit bitflags using configurable policy, defaulting to integer subtype
+- [x] Emit bitflags using configurable policy, defaulting to integer subtype
   plus constants and allowing enum representation only where explicitly
   approved.
 - [x] Emit opaque types and access types.
