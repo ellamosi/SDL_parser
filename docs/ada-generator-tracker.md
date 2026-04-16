@@ -298,6 +298,9 @@ Current status:
 - `SDL_mutex.h` is now checked into the Ada golden set as the first
   synchronization-family package from the second-wave list, extending
   regression coverage for cross-package atomic/thread dependencies
+- `SDL_system.h` is now checked into the Ada golden set, extending the
+  second-wave corpus into platform/system APIs and callback-bearing platform
+  entry points
 
 - [ ] Add second-wave subsystem headers.
 - [ ] Tackle support-heavy families separately.
