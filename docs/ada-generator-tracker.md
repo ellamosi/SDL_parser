@@ -40,6 +40,41 @@ The Ada work is considered usable when all of the following are true:
 - golden test corpus for representative SDL headers
 - overlay mechanism for non-derivable helpers and curated support symbols
 
+## Raw-Layer Conventions
+
+The generated thin layer should follow these conventions unless an explicit
+override says otherwise:
+
+- one Ada spec per SDL header family under `SDL.Raw.*`
+- generated specs remain thin imports only; ownership, allocation policy,
+  exceptions, and higher-level wrappers stay out of the raw layer
+- package `with` clauses are emitted before the package declaration, with
+  non-`SDL.*` units before `SDL.Raw.*` units
+- package-local renames use short aliases only where they materially simplify
+  the spec, such as `C`, `CE`, and `CS`
+- `SDL_FooBar` names map to Ada identifiers like `Foo_Bar`, but
+  `sdl3ada`-specific overrides take precedence where the handwritten raw layer
+  already established stable names
+- scalar typedefs become Ada `subtype` declarations where the target type is
+  already representable in the thin layer
+- opaque C types become `*_Object` plus `*_Access` pairs, unless a shared raw
+  pointer type is explicitly reused
+- C enums become Ada enums with representation clauses and C convention
+- structs remain C-convention records with field-level overrides for curated
+  names, types, and default expressions where the handwritten raw layer
+  already depends on them
+- imported functions and procedures keep C names in `External_Name` and use
+  Ada parameter names shaped to match the established raw layer where possible
+- `const char *` results and curated string fields use `Interfaces.C.Strings`
+  pointer types instead of raw addresses when that matches the existing thin
+  layer
+- property macros stay as Ada string constants in the raw package that owns
+  them
+- generated banner comments may describe provenance, but the spec should remain
+  compilable in `sdl3ada` without post-processing
+- cases that are not mechanically derivable should be expressed through data
+  overrides or small overlays, not scattered generator conditionals
+
 ## Current Constraints
 
 - the current parser preprocesses `SDL.h` into a merged translation unit
@@ -67,10 +102,10 @@ The exact filenames can move, but the split should remain:
 
 ### M0: Freeze Target Shape
 
-- [ ] Write down the exact raw-layer conventions the generator must follow.
+- [x] Write down the exact raw-layer conventions the generator must follow.
 - [x] List header families that map to first-class `SDL.Raw.*` packages.
 - [x] List support headers that stay internal or require curation.
-- [ ] Define the initial golden subset.
+- [x] Define the initial golden subset.
 
 Exit criteria:
 
@@ -92,11 +127,21 @@ Exit criteria:
 
 ### M2: Ada Type And Package Model
 
-- [ ] Implement C-to-Ada type classification rules.
+Current status:
+
+- shared opaque-pointer reuse is now covered for `SDL_IOStream*` via the
+  config-driven `opaque_pointer_reuse` mapping to
+  `SDL.C_Pointers.IO_Stream_Pointer`, with scaffold coverage for both return
+  and parameter positions
+- C-to-Ada type classification now covers SDL stdinc integer aliases such as
+  `Uint8`, `Sint16`, and `Sint32`, so generated packages no longer leak those
+  support-header names into raw specs
+
+- [x] Implement C-to-Ada type classification rules.
 - [x] Implement package-name derivation from header family names.
-- [ ] Implement intra-package and inter-package dependency computation.
+- [x] Implement intra-package and inter-package dependency computation.
 - [x] Implement naming conversion from `SDL_FooBar` to Ada `Foo_Bar`.
-- [ ] Implement support-type reuse rules for shared opaque pointers.
+- [x] Implement support-type reuse rules for shared opaque pointers.
 
 Exit criteria:
 
@@ -121,6 +166,25 @@ Current status:
 - member-default overrides are now supported in the Ada renderer, which let
   `SDL.Raw.AsyncIO` pick up the handwritten `Outcome` record defaults and
   package-local scalar aliases without special-case generator logic
+- bitflags now emit as integer subtypes plus typed constants for safe literal,
+  shift, and intra-flag `or` expressions; macro-driven flag values still fall
+  back to explicit unhandled comments until there is support for curated macro
+  expansion or overrides
+- const macros now emit Ada constants for string literals plus numeric
+  literals, shifts, same-package numeric references, float literals, and
+  simple casted values; duplicate preprocessor variants and macro-call bodies
+  still fall back to explicit unhandled comments
+- generated identifiers now avoid Ada reserved words through config-driven
+  replacement plus targeted symbol overrides such as `SDL_Delay` to
+  `Wait_Delay`, and smoke validation checks the generated specs for reserved
+  identifier leaks
+- unions now emit as Ada unchecked unions with generated variant enums and
+  sanitized member names; the current non-deferred package set no longer falls
+  back to unhandled union comments
+- bitflag policy selection now honors the checked-in config: the default
+  remains integer subtype plus constants, while explicitly allowlisted symbols
+  can render as Ada enums with representation clauses when all flag values are
+  derivable
 - `SDL.Raw.AsyncIO` now matches the handwritten raw package closely enough for
   normalized golden comparison; the remaining direct textual diff is generator
   provenance comments plus harmless formatting differences
@@ -131,15 +195,15 @@ Current status:
 - [x] Emit package prelude and package declaration boilerplate.
 - [x] Emit scalar typedefs as Ada `subtype` declarations where appropriate.
 - [x] Emit enums with representation clauses.
-- [ ] Emit bitflags using configurable policy, defaulting to integer subtype
+- [x] Emit bitflags using configurable policy, defaulting to integer subtype
   plus constants and allowing enum representation only where explicitly
   approved.
 - [x] Emit opaque types and access types.
-- [ ] Emit structs and unions.
+- [x] Emit structs and unions.
 - [x] Emit callbacks as access-to-subprogram types.
 - [x] Emit imported functions and procedures.
 - [x] Emit property macros and other string constants.
-- [ ] Emit numeric constants that survive preprocessing cleanly.
+- [x] Emit numeric constants that survive preprocessing cleanly.
 
 Exit criteria:
 
@@ -147,11 +211,24 @@ Exit criteria:
 
 ### M4: Override And Overlay Support
 
+Current status:
+
+- symbol templates now allow a config entry to replace a generated declaration
+  with curated package-local snippet lines, and `SDL_PropertiesID` now uses
+  that path instead of a dedicated post-symbol injection hook
+- `SDL_stdinc.h` now reaches the Ada support-header manifest, and the
+  checked-in config classifies the memory/runtime slice around `SDL_malloc`,
+  `SDL_realloc`, `SDL_free`, and the memory-function callback types so those
+  support symbols can be tracked without emitting them into raw packages
+- support-owned helper types such as `SDL_FunctionPointer` can now be mapped
+  through config to Ada support types like `System.Address`, which prevents
+  synthetic `SDL.Raw.Stdinc` dependencies from leaking into generated specs
+
 - [x] Add config-driven symbol overrides.
 - [x] Add config-driven package overrides.
-- [ ] Add support for curated helper snippets or templates.
-- [ ] Add support-header classification for symbols like `SDL_free`.
-- [ ] Add shared opaque-pointer reuse rules for symbols owned by support units.
+- [x] Add support for curated helper snippets or templates.
+- [x] Add support-header classification for symbols like `SDL_free`.
+- [x] Add shared opaque-pointer reuse rules for symbols owned by support units.
 
 Exit criteria:
 
@@ -165,11 +242,29 @@ Current status:
 - checked-in diff-based validation now covers `SDL_main.h`, `SDL_time.h`,
   `SDL_properties.h`, `SDL_process.h`, `SDL_locale.h`, `SDL_asyncio.h`, and
   `SDL_assert.h`
+- the first-wave header corpus is now present under `tests/golden/ada/expected`
+- smoke validation now checks that every manifest package produces a spec, that
+  `SDL.Raw.*` dependencies resolve to generated units without cycles, and that
+  generated specs do not contain duplicate top-level declarations beyond legal
+  incomplete/full type pairs
+- smoke validation now also checks that generated declarations do not reuse Ada
+  reserved words as identifiers
+- smoke validation now also checks that generated packages do not leave unions
+  on the explicit unhandled-comment path
+- smoke validation now also checks that generated packages do not leak
+  unresolved `SDL_stdinc.h` scalar aliases such as `Uint8` or `Sint16`
+- smoke validation now also checks that `SDL_stdinc.h` support symbols like
+  `SDL_free` remain present and classified in the manifest
+- `ada-manifest.json` now carries package-level `with` metadata and raw-package
+  dependency metadata, and that manifest data is checked against the generated
+  specs
+- temp-copy overlay validation against sibling `sdl3ada` now succeeds for the
+  first-wave generated specs with `alr -n build`
 
-- [ ] Add expected outputs for the first-wave headers.
+- [x] Add expected outputs for the first-wave headers.
 - [x] Add diff-based validation against checked-in golden files.
-- [ ] Add smoke checks for dependency ordering and duplicate definitions.
-- [ ] Validate generated output inside `sdl3ada`.
+- [x] Add smoke checks for dependency ordering and duplicate definitions.
+- [x] Validate generated output inside `sdl3ada`.
 
 Exit criteria:
 
@@ -184,6 +279,10 @@ Validation note:
 - local validation should run `python sdl_parser.py gen.ada` and the Ada test
   suite serially; both write under `out/ada`, and parallel runs can race on
   temporary preprocessor files
+- attempted helper automation for the `sdl3ada` overlay build is currently
+  blocked in this sandbox: when `alr` is launched from nested scripts or
+  Python subprocesses it tries to initialize fresh offline-unavailable Alire
+  state under `/tmp`, while the direct shell workflow succeeds
 
 ### M6: Expand Coverage
 

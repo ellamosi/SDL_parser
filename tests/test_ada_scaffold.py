@@ -1,8 +1,10 @@
 import unittest
+from unittest.mock import patch
 
-from ada_ir import AdaSymbol, NormalizedType
+from ada_ir import AdaSymbol, IRMember, IRParam, IRValueEntry, NormalizedType
 from gen.ada import _group_symbols, _render_package_stub
 from gen.ada_config import (
+    ADA_CONFIG,
     c_symbol_to_ada_identifier,
     header_to_package_name,
     is_deferred_header,
@@ -20,6 +22,9 @@ def _symbol(
     line: int = 1,
     value: str | None = None,
     type_: NormalizedType | None = None,
+    members: list[IRMember] | None = None,
+    params: list[IRParam] | None = None,
+    entries: list[IRValueEntry] | None = None,
 ) -> AdaSymbol:
     return AdaSymbol(
         kind=kind,
@@ -28,6 +33,9 @@ def _symbol(
         origin=SourceOrigin(unit="SDL", header=header, line=line),
         value=value,
         type=type_,
+        members=members or [],
+        params=params or [],
+        entries=entries or [],
     )
 
 
@@ -55,6 +63,9 @@ class AdaConfigTests(unittest.TestCase):
             c_symbol_to_ada_identifier("SDL_IOStreamInterface"),
             "IO_Stream_Interface",
         )
+        self.assertEqual(c_symbol_to_ada_identifier("SDL_Delay"), "Wait_Delay")
+        self.assertEqual(c_symbol_to_ada_identifier("type"), "Kind")
+        self.assertEqual(c_symbol_to_ada_identifier("entry"), "Item")
 
     def test_header_classification_separates_support_and_deferred_work(self):
         self.assertTrue(is_support_header("SDL_stdinc.h"))
@@ -170,6 +181,570 @@ class AdaScaffoldTests(unittest.TestCase):
             stub.find("No_Properties : constant ID := 0;"),
             stub.find("subtype ID is Interfaces.Unsigned_32;"),
         )
+
+    def test_render_package_stub_supports_symbol_templates(self):
+        original_templates = dict(ADA_CONFIG.get("symbol_templates", {}))
+        templates = dict(original_templates)
+        templates["SDL_CustomID"] = [
+            "subtype {name} is {type};",
+            "",
+            'Template_Marker : constant String := "{c_name}";',
+        ]
+
+        with patch.dict(ADA_CONFIG, {"symbol_templates": templates}, clear=False):
+            stub = _render_package_stub(
+                "SDL.Raw.Custom",
+                [
+                    _symbol(
+                        c_name="SDL_CustomID",
+                        kind="alias",
+                        header="SDL3/SDL_custom.h",
+                        type_=NormalizedType(raw="Uint32", base="Uint32"),
+                    ),
+                ],
+            )
+
+        self.assertIn("subtype Custom_Id is Interfaces.Unsigned_32;", stub)
+        self.assertIn('Template_Marker : constant String := "SDL_CustomID";', stub)
+        self.assertEqual(stub.count("subtype Custom_Id is Interfaces.Unsigned_32;"), 1)
+
+    def test_render_package_stub_emits_bitflag_subtype_and_safe_constants(self):
+        stub = _render_package_stub(
+            "SDL.Raw.Init",
+            [
+                _symbol(
+                    c_name="SDL_InitFlags",
+                    kind="bitflag",
+                    header="SDL3/SDL_init.h",
+                    type_=NormalizedType(raw="Uint32", base="Uint32"),
+                    entries=[
+                        IRValueEntry(c_name="SDL_INIT_AUDIO", value="0x00000010u"),
+                        IRValueEntry(c_name="SDL_INIT_VIDEO", value="(1u << 5)"),
+                    ],
+                ),
+            ],
+        )
+
+        self.assertIn("subtype Init_Flags is Interfaces.Unsigned_32;", stub)
+        self.assertIn("Init_Audio : constant Init_Flags := 16#00000010#;", stub)
+        self.assertIn("Init_Video : constant Init_Flags := 2 ** 5;", stub)
+
+    def test_render_package_stub_emits_allowlisted_bitflags_as_enums(self):
+        original_policy = dict(ADA_CONFIG["bitflag_policy"])
+        policy = dict(original_policy)
+        policy["enum_allowlist"] = set(original_policy.get("enum_allowlist", set()))
+        policy["enum_allowlist"].add("SDL_PowerFlags")
+
+        with patch.dict(ADA_CONFIG, {"bitflag_policy": policy}, clear=False):
+            stub = _render_package_stub(
+                "SDL.Raw.Power",
+                [
+                    _symbol(
+                        c_name="SDL_PowerFlags",
+                        kind="bitflag",
+                        header="SDL3/SDL_power.h",
+                        type_=NormalizedType(raw="Uint32", base="Uint32"),
+                        entries=[
+                            IRValueEntry(c_name="SDL_POWER_UNKNOWN", value="0"),
+                            IRValueEntry(c_name="SDL_POWER_CHARGING", value="(1u << 3)"),
+                        ],
+                    ),
+                ],
+            )
+
+        self.assertIn("type Power_Flags is", stub)
+        self.assertIn("Convention => C,", stub)
+        self.assertIn("Size       => Interfaces.Unsigned_32'Size;", stub)
+        self.assertIn("Unknown,", stub)
+        self.assertIn("Charging)", stub)
+        self.assertIn("Unknown => 0,", stub)
+        self.assertIn("Charging => 2 ** 3);", stub)
+        self.assertNotIn("subtype Power_Flags is", stub)
+
+    def test_render_package_stub_comments_unsupported_bitflag_expressions(self):
+        stub = _render_package_stub(
+            "SDL.Raw.Mouse",
+            [
+                _symbol(
+                    c_name="SDL_MouseButtonFlags",
+                    kind="bitflag",
+                    header="SDL3/SDL_mouse.h",
+                    type_=NormalizedType(raw="Uint32", base="Uint32"),
+                    entries=[
+                        IRValueEntry(
+                            c_name="SDL_BUTTON_LMASK",
+                            value="SDL_BUTTON_MASK(SDL_BUTTON_LEFT)",
+                        ),
+                    ],
+                ),
+            ],
+        )
+
+        self.assertIn("subtype Mouse_Button_Flags is Interfaces.Unsigned_32;", stub)
+        self.assertIn(
+            "-- Unhandled bitflag value: Button_Lmask",
+            stub,
+        )
+
+    def test_render_package_stub_comments_underivable_enum_bitflags(self):
+        original_policy = dict(ADA_CONFIG["bitflag_policy"])
+        policy = dict(original_policy)
+        policy["enum_allowlist"] = set(original_policy.get("enum_allowlist", set()))
+        policy["enum_allowlist"].add("SDL_MouseButtonFlags")
+
+        with patch.dict(ADA_CONFIG, {"bitflag_policy": policy}, clear=False):
+            stub = _render_package_stub(
+                "SDL.Raw.Mouse",
+                [
+                    _symbol(
+                        c_name="SDL_MouseButtonFlags",
+                        kind="bitflag",
+                        header="SDL3/SDL_mouse.h",
+                        type_=NormalizedType(raw="Uint32", base="Uint32"),
+                        entries=[
+                            IRValueEntry(
+                                c_name="SDL_BUTTON_LMASK",
+                                value="SDL_BUTTON_MASK(SDL_BUTTON_LEFT)",
+                            ),
+                        ],
+                    ),
+                ],
+            )
+
+        self.assertIn(
+            "-- Enum bitflag policy requires derivable values (Button_Lmask):",
+            stub,
+        )
+
+    def test_render_package_stub_maps_sdl_stdinc_scalar_aliases(self):
+        stub = _render_package_stub(
+            "SDL.Raw.Haptic",
+            [
+                _symbol(
+                    c_name="SDL_HapticDirectionType",
+                    kind="alias",
+                    header="SDL3/SDL_haptic.h",
+                    type_=NormalizedType(raw="Uint8", base="Uint8"),
+                ),
+                _symbol(
+                    c_name="SDL_HapticDirection",
+                    kind="struct",
+                    header="SDL3/SDL_haptic.h",
+                    members=[
+                        IRMember(
+                            c_name="type",
+                            type=NormalizedType(raw="Uint8", base="Uint8"),
+                        ),
+                        IRMember(
+                            c_name="dir",
+                            type=NormalizedType(raw="Sint32", base="Sint32"),
+                        ),
+                    ],
+                ),
+                _symbol(
+                    c_name="SDL_SetHapticLevel",
+                    kind="function",
+                    header="SDL3/SDL_haptic.h",
+                    type_=NormalizedType(raw="bool", base="bool"),
+                    params=[
+                        IRParam(
+                            c_name="level",
+                            type=NormalizedType(raw="Sint16", base="Sint16"),
+                        ),
+                        IRParam(
+                            c_name="channels",
+                            type=NormalizedType(raw="Uint8", base="Uint8"),
+                        ),
+                    ],
+                ),
+            ],
+        )
+
+        self.assertIn("subtype Haptic_Direction_Type is Interfaces.Unsigned_8;", stub)
+        self.assertIn("Kind : Interfaces.Unsigned_8;", stub)
+        self.assertIn("Dir : Interfaces.Integer_32;", stub)
+        self.assertIn("(Level : in Interfaces.Integer_16;", stub)
+        self.assertIn("Channels : in Interfaces.Unsigned_8) return CE.bool", stub)
+
+    def test_render_package_stub_emits_string_and_numeric_consts(self):
+        stub = _render_package_stub(
+            "SDL.Raw.Hints",
+            [
+                _symbol(
+                    c_name="SDL_HINT_APP_NAME",
+                    kind="const",
+                    header="SDL3/SDL_hints.h",
+                    value='"SDL_APP_NAME"',
+                ),
+                _symbol(
+                    c_name="SDL_CACHELINE_SIZE",
+                    kind="const",
+                    header="SDL3/SDL_cpuinfo.h",
+                    value="128",
+                ),
+                _symbol(
+                    c_name="SDL_STANDARD_GRAVITY",
+                    kind="const",
+                    header="SDL3/SDL_sensor.h",
+                    value="9.80665f",
+                ),
+            ],
+        )
+
+        self.assertIn(
+            'Hint_App_Name : constant String := "SDL_APP_NAME";',
+            stub,
+        )
+        self.assertIn("Cacheline_Size : constant := 128;", stub)
+        self.assertIn("Standard_Gravity : constant C.C_float := 9.80665;", stub)
+
+    def test_render_package_stub_emits_numeric_const_expressions_and_casts(self):
+        stub = _render_package_stub(
+            "SDL.Raw.Audio",
+            [
+                _symbol(
+                    c_name="SDL_AudioDeviceID",
+                    kind="alias",
+                    header="SDL3/SDL_audio.h",
+                    type_=NormalizedType(raw="Uint32", base="Uint32"),
+                ),
+                _symbol(
+                    c_name="SDL_AUDIO_MASK_FLOAT",
+                    kind="const",
+                    header="SDL3/SDL_audio.h",
+                    value="(1u<<8)",
+                ),
+                _symbol(
+                    c_name="SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK",
+                    kind="const",
+                    header="SDL3/SDL_audio.h",
+                    value="((SDL_AudioDeviceID) 0xFFFFFFFFu)",
+                ),
+            ],
+        )
+
+        self.assertIn(
+            "Audio_Mask_Float : constant Interfaces.Unsigned_32 := 2 ** 8;",
+            stub,
+        )
+        self.assertIn(
+            "Audio_Device_Default_Playback : constant Audio_Device_Id :="
+            " Audio_Device_Id (16#FFFFFFFF#);",
+            stub,
+        )
+
+    def test_render_package_stub_resolves_const_references(self):
+        stub = _render_package_stub(
+            "SDL.Raw.Joystick",
+            [
+                _symbol(
+                    c_name="SDL_HAT_RIGHT",
+                    kind="const",
+                    header="SDL3/SDL_joystick.h",
+                    value="0x02u",
+                ),
+                _symbol(
+                    c_name="SDL_HAT_UP",
+                    kind="const",
+                    header="SDL3/SDL_joystick.h",
+                    value="0x01u",
+                ),
+                _symbol(
+                    c_name="SDL_HAT_RIGHTUP",
+                    kind="const",
+                    header="SDL3/SDL_joystick.h",
+                    value="(SDL_HAT_RIGHT|SDL_HAT_UP)",
+                ),
+            ],
+        )
+
+        self.assertIn("Hat_Right : constant Interfaces.Unsigned_32 := 16#02#;", stub)
+        self.assertIn("Hat_Up : constant Interfaces.Unsigned_32 := 16#01#;", stub)
+        self.assertIn(
+            "Hat_Rightup : constant Interfaces.Unsigned_32 := Hat_Right or Hat_Up;",
+            stub,
+        )
+
+    def test_render_package_stub_comments_duplicate_const_variants(self):
+        stub = _render_package_stub(
+            "SDL.Raw.Cpuinfo",
+            [
+                _symbol(
+                    c_name="SDL_CACHELINE_SIZE",
+                    kind="const",
+                    header="SDL3/SDL_cpuinfo.h",
+                    line=1,
+                    value="64",
+                ),
+                _symbol(
+                    c_name="SDL_CACHELINE_SIZE",
+                    kind="const",
+                    header="SDL3/SDL_cpuinfo.h",
+                    line=2,
+                    value="128",
+                ),
+            ],
+        )
+
+        self.assertNotIn("Cacheline_Size : constant", stub)
+        self.assertIn("-- Multiple const variants: const Cacheline_Size", stub)
+
+    def test_render_package_stub_reuses_shared_opaque_support_pointer(self):
+        stub = _render_package_stub(
+            "SDL.Raw.Process",
+            [
+                _symbol(
+                    c_name="SDL_Process",
+                    kind="opaque",
+                    header="SDL3/SDL_process.h",
+                ),
+                _symbol(
+                    c_name="SDL_GetProcessInput",
+                    kind="function",
+                    header="SDL3/SDL_process.h",
+                    type_=NormalizedType(
+                        raw="SDL_IOStream*",
+                        base="SDL_IOStream",
+                        pointer_depth=1,
+                    ),
+                    params=[
+                        IRParam(
+                            c_name="self",
+                            type=NormalizedType(
+                                raw="SDL_Process*",
+                                base="SDL_Process",
+                                pointer_depth=1,
+                            ),
+                        )
+                    ],
+                ),
+                _symbol(
+                    c_name="SDL_SetProcessInput",
+                    kind="function",
+                    header="SDL3/SDL_process.h",
+                    type_=NormalizedType(raw="void", base="void"),
+                    params=[
+                        IRParam(
+                            c_name="self",
+                            type=NormalizedType(
+                                raw="SDL_Process*",
+                                base="SDL_Process",
+                                pointer_depth=1,
+                            ),
+                        ),
+                        IRParam(
+                            c_name="stream",
+                            type=NormalizedType(
+                                raw="SDL_IOStream*",
+                                base="SDL_IOStream",
+                                pointer_depth=1,
+                            ),
+                        ),
+                    ],
+                ),
+            ],
+        )
+
+        self.assertIn("with SDL.C_Pointers;", stub)
+        self.assertIn(
+            "(Self : in Process_Access) return SDL.C_Pointers.IO_Stream_Pointer",
+            stub,
+        )
+        self.assertIn(
+            "Stream : in SDL.C_Pointers.IO_Stream_Pointer",
+            stub,
+        )
+
+    def test_render_package_stub_uses_support_type_overrides_without_support_withs(self):
+        stub = _render_package_stub(
+            "SDL.Raw.Loadso",
+            [
+                _symbol(
+                    c_name="SDL_LoadFunction",
+                    kind="function",
+                    header="SDL3/SDL_loadso.h",
+                    type_=NormalizedType(
+                        raw="SDL_FunctionPointer",
+                        base="SDL_FunctionPointer",
+                    ),
+                    params=[
+                        IRParam(
+                            c_name="handle",
+                            type=NormalizedType(
+                                raw="SDL_SharedObject*",
+                                base="SDL_SharedObject",
+                                pointer_depth=1,
+                            ),
+                        ),
+                        IRParam(
+                            c_name="name",
+                            type=NormalizedType(
+                                raw="const char*",
+                                base="char",
+                                const=True,
+                                pointer_depth=1,
+                            ),
+                        ),
+                    ],
+                ),
+                _symbol(
+                    c_name="SDL_FunctionPointer",
+                    kind="alias",
+                    header="SDL3/SDL_stdinc.h",
+                    type_=NormalizedType(raw="void*", base="void", pointer_depth=1),
+                ),
+                _symbol(
+                    c_name="SDL_SharedObject",
+                    kind="opaque",
+                    header="SDL3/SDL_loadso.h",
+                ),
+            ],
+        )
+
+        self.assertNotIn("with SDL.Raw.Stdinc;", stub)
+        self.assertIn(
+            "(Handle : in Shared_Object_Access;",
+            stub,
+        )
+        self.assertIn(
+            "Name : in C.char_array) return System.Address",
+            stub,
+        )
+
+    def test_render_package_stub_sanitizes_reserved_member_and_param_identifiers(self):
+        stub = _render_package_stub(
+            "SDL.Raw.Haptic",
+            [
+                _symbol(
+                    c_name="SDL_HapticConstant",
+                    kind="struct",
+                    header="SDL3/SDL_haptic.h",
+                    members=[
+                        IRMember(
+                            c_name="type",
+                            type=NormalizedType(
+                                raw="Uint16",
+                                base="Uint16",
+                            ),
+                        ),
+                        IRMember(
+                            c_name="delay",
+                            type=NormalizedType(
+                                raw="Uint16",
+                                base="Uint16",
+                            ),
+                        ),
+                        IRMember(
+                            c_name="end",
+                            type=NormalizedType(
+                                raw="Sint64",
+                                base="Sint64",
+                            ),
+                        ),
+                    ],
+                ),
+                _symbol(
+                    c_name="SDL_GetGamepadStringForType",
+                    kind="function",
+                    header="SDL3/SDL_gamepad.h",
+                    type_=NormalizedType(raw="const char*", base="char", const=True, pointer_depth=1),
+                    params=[
+                        IRParam(
+                            c_name="type",
+                            type=NormalizedType(raw="int", base="int"),
+                        ),
+                        IRParam(
+                            c_name="entry",
+                            type=NormalizedType(raw="int", base="int"),
+                        ),
+                    ],
+                ),
+            ],
+        )
+
+        self.assertIn("Kind : Interfaces.Unsigned_16;", stub)
+        self.assertIn("Delay_Value : Interfaces.Unsigned_16;", stub)
+        self.assertIn("End_Value : Interfaces.Integer_64;", stub)
+        self.assertIn("(Kind : in C.int;", stub)
+        self.assertIn("Item : in C.int) return CS.chars_ptr", stub)
+
+    def test_render_package_stub_emits_unchecked_unions(self):
+        stub = _render_package_stub(
+            "SDL.Raw.Haptic",
+            [
+                _symbol(
+                    c_name="SDL_HapticEffectType",
+                    kind="alias",
+                    header="SDL3/SDL_haptic.h",
+                    type_=NormalizedType(raw="Uint16", base="Uint16"),
+                ),
+                _symbol(
+                    c_name="SDL_HapticConstant",
+                    kind="struct",
+                    header="SDL3/SDL_haptic.h",
+                    members=[
+                        IRMember(
+                            c_name="type",
+                            type=NormalizedType(raw="Uint16", base="Uint16"),
+                        )
+                    ],
+                ),
+                _symbol(
+                    c_name="SDL_HapticPeriodic",
+                    kind="struct",
+                    header="SDL3/SDL_haptic.h",
+                    members=[
+                        IRMember(
+                            c_name="type",
+                            type=NormalizedType(raw="Uint16", base="Uint16"),
+                        )
+                    ],
+                ),
+                _symbol(
+                    c_name="SDL_HapticEffect",
+                    kind="union",
+                    header="SDL3/SDL_haptic.h",
+                    members=[
+                        IRMember(
+                            c_name="type",
+                            type=NormalizedType(
+                                raw="SDL_HapticEffectType",
+                                base="SDL_HapticEffectType",
+                            ),
+                        ),
+                        IRMember(
+                            c_name="constant",
+                            type=NormalizedType(
+                                raw="SDL_HapticConstant",
+                                base="SDL_HapticConstant",
+                            ),
+                        ),
+                        IRMember(
+                            c_name="periodic",
+                            type=NormalizedType(
+                                raw="SDL_HapticPeriodic",
+                                base="SDL_HapticPeriodic",
+                            ),
+                        ),
+                    ],
+                ),
+            ],
+        )
+
+        self.assertIn("type Haptic_Effect_Variants is", stub)
+        self.assertIn("Kind_Field,", stub)
+        self.assertIn("Constant_Value_Field,", stub)
+        self.assertIn("Periodic_Field);", stub)
+        self.assertIn(
+            "type Haptic_Effect (Variant : Haptic_Effect_Variants := Kind_Field) is record",
+            stub,
+        )
+        self.assertIn("when Kind_Field =>", stub)
+        self.assertIn("Kind : Haptic_Effect_Type;", stub)
+        self.assertIn("when Constant_Value_Field =>", stub)
+        self.assertIn("Constant_Value : Haptic_Constant;", stub)
+        self.assertIn("Unchecked_Union,", stub)
+        self.assertIn("Convention => C;", stub)
 
 
 if __name__ == "__main__":

@@ -161,12 +161,13 @@ def parse_file(*args, unit: str, input: str, output: str) -> PreprocessedUnit:
             "-D",
             "SDL_oldnames_h_",  # save us some time and headaches
             "-D",
-            "SDL_stdinc_h_",  # save us some time and headaches
-            "-D",
             "SDL_version_h_",  # save us some time and headaches
             "-D",
             "SDL_hidapi_h_",  # we don't care about this
-            # we are not including SDL_stdinc.h, but this is needed
+            # SDL_stdinc.h expands enough helper macros that we still need a
+            # small amount of macro shaping here to keep preprocessing stable
+            "-D",
+            "__has_include(X)=0",
             # the cast to `int` is needed since this is used on enums
             # and enums are considered `int` in C
             "-D",
