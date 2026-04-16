@@ -45,7 +45,650 @@ ADA_CONFIG = {
         "SDL_IOStream": "SDL.C_Pointers.IO_Stream_Pointer",
     },
     "symbol_overrides": {
-        "SDL_RunApp": {"arg_overrides": {"ArgV": "System.Address"}},
+        "SDL_AssertionHandler": {
+            "default_param_mode": "",
+            "arg_names": {
+                "userdata": "User_Data",
+            },
+            "arg_overrides": {
+                "data": "Assert_Data_Access",
+            },
+        },
+        "SDL_ReportAssertion": {
+            "default_param_mode": "",
+            "arg_names": {
+                "func": "Function_Name",
+                "file": "File_Name",
+            },
+            "arg_overrides": {
+                "Data": "Mutable_Assert_Data_Access",
+                "Function_Name": "CS.chars_ptr",
+                "File_Name": "CS.chars_ptr",
+            },
+        },
+        "SDL_SetAssertionHandler": {
+            "arg_names": {
+                "userdata": "User_Data",
+            },
+        },
+        "SDL_GetAssertionHandler": {
+            "arg_names": {
+                "puserdata": "User_Data",
+            },
+        },
+        "SDL_GetAssertionReport": {
+            "return_override": "Assert_Data_Access",
+        },
+        "SDL_GetAsyncIOSize": {
+            "arg_names": {
+                "asyncio": "Self",
+            },
+            "return_override": "Signed_Sizes",
+        },
+        "SDL_ReadAsyncIO": {
+            "arg_names": {
+                "asyncio": "Self",
+                "ptr": "Buffer",
+                "userdata": "User_Data",
+            },
+            "arg_overrides": {
+                "Offset": "Offsets",
+                "Size": "Sizes",
+                "Queue": "Queue_Access",
+            },
+        },
+        "SDL_WriteAsyncIO": {
+            "arg_names": {
+                "asyncio": "Self",
+                "ptr": "Buffer",
+                "userdata": "User_Data",
+            },
+            "arg_overrides": {
+                "Offset": "Offsets",
+                "Size": "Sizes",
+                "Queue": "Queue_Access",
+            },
+        },
+        "SDL_CloseAsyncIO": {
+            "arg_names": {
+                "asyncio": "Self",
+                "userdata": "User_Data",
+            },
+            "arg_overrides": {
+                "Queue": "Queue_Access",
+            },
+        },
+        "SDL_CreateAsyncIOQueue": {
+            "return_override": "Queue_Access",
+        },
+        "SDL_DestroyAsyncIOQueue": {
+            "arg_names": {
+                "queue": "Self",
+            },
+            "arg_overrides": {
+                "Self": "Queue_Access",
+            },
+        },
+        "SDL_GetAsyncIOResult": {
+            "arg_names": {
+                "queue": "Self",
+                "outcome": "Item",
+            },
+            "arg_overrides": {
+                "Self": "Queue_Access",
+                "Item": "access Outcome",
+            },
+        },
+        "SDL_WaitAsyncIOResult": {
+            "arg_names": {
+                "queue": "Self",
+                "outcome": "Item",
+                "timeoutMS": "Timeout_MS",
+            },
+            "arg_overrides": {
+                "Self": "Queue_Access",
+                "Item": "access Outcome",
+                "Timeout_MS": "Timeout_Milliseconds",
+            },
+        },
+        "SDL_SignalAsyncIOQueue": {
+            "arg_names": {
+                "queue": "Self",
+            },
+            "arg_overrides": {
+                "Self": "Queue_Access",
+            },
+        },
+        "SDL_LoadFileAsync": {
+            "arg_names": {
+                "userdata": "User_Data",
+            },
+            "arg_overrides": {
+                "Queue": "Queue_Access",
+            },
+        },
+        "SDL_RunApp": {
+            "arg_names": {
+                "argc": "ArgC",
+                "argv": "ArgV",
+                "mainFunction": "Main",
+                "reserved": "Reserved",
+            },
+            "arg_overrides": {"ArgV": "System.Address"},
+        },
+        "SDL_EnterAppMainCallbacks": {
+            "arg_names": {
+                "argc": "ArgC",
+                "argv": "ArgV",
+                "appinit": "App_Init",
+                "appiter": "App_Iter",
+                "appevent": "App_Event",
+                "appquit": "App_Quit",
+            },
+            "arg_overrides": {"ArgV": "System.Address"},
+        },
+        "SDL_RegisterApp": {
+            "arg_names": {
+                "name": "Name",
+                "style": "Style",
+                "hInst": "Instance",
+            },
+            "arg_overrides": {
+                "Name": "CS.chars_ptr",
+                "Style": "Window_Class_Styles",
+            },
+        },
+        "SDL_AppInit": {
+            "arg_names": {
+                "appstate": "App_State",
+                "argc": "ArgC",
+                "argv": "ArgV",
+            }
+        },
+        "SDL_AppIterate": {"arg_names": {"appstate": "App_State"}},
+        "SDL_AppEvent": {
+            "arg_names": {
+                "appstate": "App_State",
+                "event": "Event",
+            }
+        },
+        "SDL_AppQuit": {
+            "arg_names": {
+                "appstate": "App_State",
+                "result": "Result",
+            }
+        },
+        "SDL_main": {
+            "arg_names": {
+                "argc": "ArgC",
+                "argv": "ArgV",
+            }
+        },
+        "SDL_main_func": {
+            "arg_names": {
+                "argc": "ArgC",
+                "argv": "ArgV",
+            }
+        },
+        "SDL_CleanupPropertyCallback": {
+            "arg_names": {
+                "userdata": "User_Data",
+                "value": "Value",
+            }
+        },
+        "SDL_EnumeratePropertiesCallback": {
+            "arg_names": {
+                "userdata": "User_Data",
+                "props": "Props",
+                "name": "Name",
+            }
+        },
+        "SDL_SetPointerPropertyWithCleanup": {
+            "arg_names": {
+                "props": "Props",
+                "name": "Name",
+                "value": "Value",
+                "cleanup": "Cleanup",
+                "userdata": "User_Data",
+            }
+        },
+        "SDL_EnumerateProperties": {
+            "arg_names": {
+                "props": "Props",
+                "callback": "Callback",
+                "userdata": "User_Data",
+            }
+        },
+        "SDL_GetPreferredLocales": {
+            "arg_names": {
+                "count": "Count",
+            },
+            "return_override": "Locale_Access_Pointers.Pointer",
+        },
+        "SDL_CopyProperties": {
+            "arg_names": {
+                "src": "Source",
+                "dst": "Destination",
+            }
+        },
+        "SDL_SetStringProperty": {"arg_overrides": {"Value": "CS.chars_ptr"}},
+        "SDL_GetStringProperty": {"arg_overrides": {"Default_Value": "CS.chars_ptr"}},
+        "SDL_GetPointerProperty": {
+            "arg_names": {
+                "props": "Props",
+                "name": "Name",
+                "default_value": "Default",
+            }
+        },
+        "SDL_GetStringProperty": {
+            "arg_names": {
+                "props": "Props",
+                "name": "Name",
+                "default_value": "Default",
+            },
+            "arg_overrides": {"Default": "CS.chars_ptr"},
+        },
+        "SDL_GetNumberProperty": {
+            "arg_names": {
+                "props": "Props",
+                "name": "Name",
+                "default_value": "Default",
+            }
+        },
+        "SDL_GetFloatProperty": {
+            "arg_names": {
+                "props": "Props",
+                "name": "Name",
+                "default_value": "Default",
+            }
+        },
+        "SDL_GetBooleanProperty": {
+            "arg_names": {
+                "props": "Props",
+                "name": "Name",
+                "default_value": "Default",
+            }
+        },
+        "SDL_ReadProcess": {
+            "arg_names": {
+                "process": "Self",
+                "datasize": "Data_Size",
+                "exitcode": "Exit_Code",
+            }
+        },
+        "SDL_GetProcessProperties": {"arg_names": {"process": "Self"}},
+        "SDL_GetProcessInput": {"arg_names": {"process": "Self"}},
+        "SDL_GetProcessOutput": {"arg_names": {"process": "Self"}},
+        "SDL_KillProcess": {"arg_names": {"process": "Self", "force": "Force"}},
+        "SDL_WaitProcess": {
+            "arg_names": {
+                "process": "Self",
+                "block": "Block",
+                "exitcode": "Exit_Code",
+            }
+        },
+        "SDL_DestroyProcess": {"arg_names": {"process": "Self"}},
+        "SDL_GetDateTimeLocalePreferences": {
+            "arg_names": {
+                "dateFormat": "Date_Format",
+                "timeFormat": "Time_Format",
+            }
+        },
+        "SDL_TimeToDateTime": {
+            "arg_names": {
+                "ticks": "Ticks",
+                "dt": "DT",
+                "localTime": "Local_Time",
+            }
+        },
+        "SDL_DateTimeToTime": {
+            "arg_names": {
+                "dt": "DT",
+                "ticks": "Ticks",
+            }
+        },
+        "SDL_TimeToWindows": {
+            "arg_names": {
+                "ticks": "Ticks",
+                "dwLowDateTime": "Low_Date_Time",
+                "dwHighDateTime": "High_Date_Time",
+            }
+        },
+        "SDL_TimeFromWindows": {
+            "arg_names": {
+                "dwLowDateTime": "Low_Date_Time",
+                "dwHighDateTime": "High_Date_Time",
+            }
+        },
+    },
+    "symbol_ada_names": {
+        "SDL_AssertState": "Assert_States",
+        "SDL_AsyncIOQueue": "Queue",
+        "SDL_AsyncIOTaskType": "Task_Types",
+        "SDL_AsyncIOResult": "Results",
+        "SDL_AsyncIOOutcome": "Outcome",
+        "SDL_AppResult": "App_Results",
+        "SDL_AppInit_func": "App_Init_Callback",
+        "SDL_AppIterate_func": "App_Iterate_Callback",
+        "SDL_AppEvent_func": "App_Event_Callback",
+        "SDL_AppQuit_func": "App_Quit_Callback",
+        "SDL_main_func": "Main_Function",
+        "SDL_PropertiesID": "ID",
+        "SDL_PropertyType": "Property_Types",
+        "SDL_CleanupPropertyCallback": "Cleanup_Callback",
+        "SDL_EnumeratePropertiesCallback": "Enumerate_Callback",
+        "SDL_ProcessIO": "Process_IO",
+        "SDL_DateFormat": "Date_Formats",
+        "SDL_TimeFormat": "Time_Formats",
+        "SDL_DateTime": "Date_Time",
+    },
+    "enum_literal_names": {
+        "SDL_AssertState": {
+            "SDL_ASSERTION_RETRY": "Retry_Assertion",
+            "SDL_ASSERTION_BREAK": "Break_Assertion",
+            "SDL_ASSERTION_ABORT": "Abort_Assertion",
+            "SDL_ASSERTION_IGNORE": "Ignore_Assertion",
+            "SDL_ASSERTION_ALWAYS_IGNORE": "Always_Ignore_Assertion",
+        },
+        "SDL_AsyncIOTaskType": {
+            "SDL_ASYNCIO_TASK_READ": "Read_Task",
+            "SDL_ASYNCIO_TASK_WRITE": "Write_Task",
+            "SDL_ASYNCIO_TASK_CLOSE": "Close_Task",
+        },
+        "SDL_AsyncIOResult": {
+            "SDL_ASYNCIO_COMPLETE": "Complete",
+            "SDL_ASYNCIO_FAILURE": "Failure",
+            "SDL_ASYNCIO_CANCELED": "Canceled",
+        },
+        "SDL_AppResult": {
+            "SDL_APP_CONTINUE": "App_Continue",
+            "SDL_APP_SUCCESS": "App_Success",
+            "SDL_APP_FAILURE": "App_Failure",
+        },
+        "SDL_DateFormat": {
+            "SDL_DATE_FORMAT_YYYYMMDD": "Year_Month_Day",
+            "SDL_DATE_FORMAT_DDMMYYYY": "Day_Month_Year",
+            "SDL_DATE_FORMAT_MMDDYYYY": "Month_Day_Year",
+        },
+        "SDL_TimeFormat": {
+            "SDL_TIME_FORMAT_24HR": "Twenty_Four_Hour",
+            "SDL_TIME_FORMAT_12HR": "Twelve_Hour",
+        },
+        "SDL_ProcessIO": {
+            "SDL_PROCESS_STDIO_INHERITED": "Inherited",
+            "SDL_PROCESS_STDIO_NULL": "Null_Device",
+            "SDL_PROCESS_STDIO_APP": "Application",
+            "SDL_PROCESS_STDIO_REDIRECT": "Redirect",
+        },
+        "SDL_PropertyType": {
+            "SDL_PROPERTY_TYPE_INVALID": "Invalid_Type",
+            "SDL_PROPERTY_TYPE_POINTER": "Pointer_Type",
+            "SDL_PROPERTY_TYPE_STRING": "String_Type",
+            "SDL_PROPERTY_TYPE_NUMBER": "Number_Type",
+            "SDL_PROPERTY_TYPE_FLOAT": "Float_Type",
+            "SDL_PROPERTY_TYPE_BOOLEAN": "Boolean_Type",
+        },
+    },
+    "property_ada_names": {
+        "SDL_PROP_NAME_STRING": "Name_Property",
+        "SDL_PROP_PROCESS_CREATE_ARGS_POINTER": "Process_Create_Args_Property",
+        "SDL_PROP_PROCESS_CREATE_ENVIRONMENT_POINTER": "Process_Create_Environment_Property",
+        "SDL_PROP_PROCESS_CREATE_WORKING_DIRECTORY_STRING": "Process_Create_Working_Directory_Property",
+        "SDL_PROP_PROCESS_CREATE_STDIN_NUMBER": "Process_Create_Stdin_Property",
+        "SDL_PROP_PROCESS_CREATE_STDIN_POINTER": "Process_Create_Stdin_Source_Property",
+        "SDL_PROP_PROCESS_CREATE_STDOUT_NUMBER": "Process_Create_Stdout_Property",
+        "SDL_PROP_PROCESS_CREATE_STDOUT_POINTER": "Process_Create_Stdout_Source_Property",
+        "SDL_PROP_PROCESS_CREATE_STDERR_NUMBER": "Process_Create_Stderr_Property",
+        "SDL_PROP_PROCESS_CREATE_STDERR_POINTER": "Process_Create_Stderr_Source_Property",
+        "SDL_PROP_PROCESS_CREATE_STDERR_TO_STDOUT_BOOLEAN": "Process_Create_Stderr_To_Stdout_Property",
+        "SDL_PROP_PROCESS_CREATE_BACKGROUND_BOOLEAN": "Process_Create_Background_Property",
+        "SDL_PROP_PROCESS_CREATE_CMDLINE_STRING": "Process_Create_Command_Line_Property",
+        "SDL_PROP_PROCESS_PID_NUMBER": "Process_PID_Property",
+        "SDL_PROP_PROCESS_STDIN_POINTER": "Process_Stdin_Property",
+        "SDL_PROP_PROCESS_STDOUT_POINTER": "Process_Stdout_Property",
+        "SDL_PROP_PROCESS_STDERR_POINTER": "Process_Stderr_Property",
+        "SDL_PROP_PROCESS_BACKGROUND_BOOLEAN": "Process_Background_Property",
+    },
+    "ignored_symbols": {
+        "__debugbreak",
+        "SDL_TriggerBreakpoint",
+        "SDL_FUNCTION",
+        "SDL_FILE",
+        "SDL_ASSERT_FILE",
+        "SDL_LINE",
+        "SDL_NULL_WHILE_LOOP_CONDITION",
+        "SDL_disabled_assert",
+        "SDL_assert",
+        "SDL_assert_release",
+        "SDL_assert_paranoid",
+        "SDL_assert_always",
+        "SDL_PS2_SKIP_IOP_RESET",
+        "main",
+        "SDL_AppInit",
+        "SDL_AppIterate",
+        "SDL_AppEvent",
+        "SDL_AppQuit",
+        "SDL_main",
+    },
+    "package_scalar_aliases": {
+        "SDL.Raw.Properties": {
+            "Sint64": "Numbers",
+            "float": "Floats",
+        },
+        "SDL.Raw.Time": {
+            "SDL_Time": "Times",
+        },
+    },
+    "package_prelude_declarations": {
+        "SDL.Raw.Main": [
+            "subtype Window_Class_Styles is Interfaces.Unsigned_32;",
+        ],
+        "SDL.Raw.Time": [
+            "subtype Times is Interfaces.Integer_64;",
+        ],
+    },
+    "package_declarations_after_symbol": {
+        "SDL.Raw.Assert": {
+            "SDL_AssertState": [
+                "type Assert_Data;",
+                "type Assert_Data_Access is access constant Assert_Data with",
+                "  Convention => C;",
+                "type Mutable_Assert_Data_Access is access all Assert_Data with",
+                "  Convention => C;",
+            ],
+        },
+        "SDL.Raw.AsyncIO": {
+            "SDL_AsyncIOQueue": [
+                "subtype Offsets is Interfaces.Unsigned_64;",
+                "subtype Sizes is Interfaces.Unsigned_64;",
+                "subtype Signed_Sizes is Interfaces.Integer_64;",
+                "subtype Timeout_Milliseconds is Interfaces.Integer_32;",
+                "Infinite_Timeout : constant Timeout_Milliseconds :=",
+                "  Timeout_Milliseconds (-1);",
+            ],
+        },
+        "SDL.Raw.Locale": {
+            "SDL_Locale": [
+                "type Locale_Access is access all Locale with",
+                "  Convention => C;",
+                "type Locale_Access_Array is",
+                "  array (C.ptrdiff_t range <>) of aliased Locale_Access",
+                "with Convention => C;",
+                "package Locale_Access_Pointers is new Interfaces.C.Pointers",
+                "  (Index              => C.ptrdiff_t,",
+                "   Element            => Locale_Access,",
+                "   Element_Array      => Locale_Access_Array,",
+                "   Default_Terminator => null);",
+            ],
+        },
+        "SDL.Raw.Properties": {
+            "SDL_PropertiesID": [
+                "No_Properties : constant ID := 0;",
+                "subtype Numbers is Interfaces.Integer_64;",
+                "subtype Floats is C.C_float;",
+            ],
+        },
+    },
+    "package_required_withs": {
+        "SDL.Raw.AsyncIO": ["Interfaces"],
+        "SDL.Raw.Assert": ["Interfaces.C.Strings"],
+        "SDL.Raw.Main": ["Interfaces"],
+        "SDL.Raw.Locale": ["Interfaces.C.Pointers", "Interfaces.C.Strings"],
+    },
+    "package_renames": {
+        "SDL.Raw.Assert": [
+            "package C renames Interfaces.C;",
+            "package CS renames Interfaces.C.Strings;",
+        ],
+    },
+    "member_name_overrides": {
+        "SDL_AsyncIOOutcome": {
+            "asyncio": "Async_IO_Handle",
+            "type": "Task_Type",
+            "userdata": "User_Data",
+        },
+        "SDL_AssertData": {
+            "always_ignore": "Always_Ignore",
+            "trigger_count": "Trigger_Count",
+            "condition": "Condition",
+            "filename": "Filename",
+            "linenum": "Line_Number",
+            "function": "Function_Name",
+            "next": "Next",
+        },
+    },
+    "member_default_overrides": {
+        "SDL_AsyncIOOutcome": {
+            "asyncio": "null",
+            "type": "Read_Task",
+            "result": "Complete",
+            "buffer": "System.Null_Address",
+            "offset": "0",
+            "bytes_requested": "0",
+            "bytes_transferred": "0",
+            "userdata": "System.Null_Address",
+        },
+    },
+    "member_type_overrides": {
+        "SDL_AsyncIOOutcome": {
+            "type": "Task_Types",
+            "result": "Results",
+            "offset": "Offsets",
+            "bytes_requested": "Sizes",
+            "bytes_transferred": "Sizes",
+        },
+        "SDL_AssertData": {
+            "always_ignore": "Interfaces.C.Extensions.bool",
+            "condition": "CS.chars_ptr",
+            "filename": "CS.chars_ptr",
+            "function": "CS.chars_ptr",
+            "next": "Assert_Data_Access",
+        },
+        "SDL_Locale": {
+            "language": "CS.chars_ptr",
+            "country": "CS.chars_ptr",
+        },
+    },
+    "package_symbol_order": {
+        "SDL.Raw.Assert": [
+            "SDL_AssertState",
+            "SDL_AssertData",
+            "SDL_AssertionHandler",
+            "SDL_ReportAssertion",
+            "SDL_SetAssertionHandler",
+            "SDL_GetDefaultAssertionHandler",
+            "SDL_GetAssertionHandler",
+            "SDL_GetAssertionReport",
+            "SDL_ResetAssertionReport",
+        ],
+        "SDL.Raw.AsyncIO": [
+            "SDL_AsyncIO",
+            "SDL_AsyncIOQueue",
+            "SDL_AsyncIOTaskType",
+            "SDL_AsyncIOResult",
+            "SDL_AsyncIOOutcome",
+            "SDL_AsyncIOFromFile",
+            "SDL_GetAsyncIOSize",
+            "SDL_ReadAsyncIO",
+            "SDL_WriteAsyncIO",
+            "SDL_CloseAsyncIO",
+            "SDL_CreateAsyncIOQueue",
+            "SDL_DestroyAsyncIOQueue",
+            "SDL_GetAsyncIOResult",
+            "SDL_WaitAsyncIOResult",
+            "SDL_SignalAsyncIOQueue",
+            "SDL_LoadFileAsync",
+        ],
+        "SDL.Raw.Main": [
+            "SDL_main_func",
+            "SDL_SetMainReady",
+            "SDL_RunApp",
+            "SDL_EnterAppMainCallbacks",
+            "SDL_RegisterApp",
+            "SDL_UnregisterApp",
+            "SDL_GDKSuspendComplete",
+        ],
+        "SDL.Raw.Properties": [
+            "SDL_PropertiesID",
+            "SDL_PropertyType",
+            "SDL_CleanupPropertyCallback",
+            "SDL_EnumeratePropertiesCallback",
+            "SDL_PROP_NAME_STRING",
+            "SDL_GetGlobalProperties",
+            "SDL_CreateProperties",
+            "SDL_CopyProperties",
+            "SDL_LockProperties",
+            "SDL_UnlockProperties",
+            "SDL_SetPointerPropertyWithCleanup",
+            "SDL_SetPointerProperty",
+            "SDL_SetStringProperty",
+            "SDL_SetNumberProperty",
+            "SDL_SetFloatProperty",
+            "SDL_SetBooleanProperty",
+            "SDL_HasProperty",
+            "SDL_GetPropertyType",
+            "SDL_GetPointerProperty",
+            "SDL_GetStringProperty",
+            "SDL_GetNumberProperty",
+            "SDL_GetFloatProperty",
+            "SDL_GetBooleanProperty",
+            "SDL_ClearProperty",
+            "SDL_EnumerateProperties",
+            "SDL_DestroyProperties",
+        ],
+        "SDL.Raw.Process": [
+            "SDL_Process",
+            "SDL_ProcessIO",
+            "SDL_PROP_PROCESS_CREATE_ARGS_POINTER",
+            "SDL_PROP_PROCESS_CREATE_ENVIRONMENT_POINTER",
+            "SDL_PROP_PROCESS_CREATE_WORKING_DIRECTORY_STRING",
+            "SDL_PROP_PROCESS_CREATE_STDIN_NUMBER",
+            "SDL_PROP_PROCESS_CREATE_STDIN_POINTER",
+            "SDL_PROP_PROCESS_CREATE_STDOUT_NUMBER",
+            "SDL_PROP_PROCESS_CREATE_STDOUT_POINTER",
+            "SDL_PROP_PROCESS_CREATE_STDERR_NUMBER",
+            "SDL_PROP_PROCESS_CREATE_STDERR_POINTER",
+            "SDL_PROP_PROCESS_CREATE_STDERR_TO_STDOUT_BOOLEAN",
+            "SDL_PROP_PROCESS_CREATE_BACKGROUND_BOOLEAN",
+            "SDL_PROP_PROCESS_CREATE_CMDLINE_STRING",
+            "SDL_PROP_PROCESS_PID_NUMBER",
+            "SDL_PROP_PROCESS_STDIN_POINTER",
+            "SDL_PROP_PROCESS_STDOUT_POINTER",
+            "SDL_PROP_PROCESS_STDERR_POINTER",
+            "SDL_PROP_PROCESS_BACKGROUND_BOOLEAN",
+            "SDL_CreateProcess",
+            "SDL_CreateProcessWithProperties",
+            "SDL_GetProcessProperties",
+            "SDL_ReadProcess",
+            "SDL_GetProcessInput",
+            "SDL_GetProcessOutput",
+            "SDL_KillProcess",
+            "SDL_WaitProcess",
+            "SDL_DestroyProcess",
+        ],
+    },
+    "package_overrides": {
+        "SDL.Raw.Main": {"preelaborate": False},
     },
     "bitflag_policy": {
         "default": "integer_subtype_and_constants",
@@ -65,6 +708,7 @@ _TOKEN_OVERRIDES = {
     "gdk": "GDK",
     "gpu": "GPU",
     "io": "IO",
+    "utc": "UTC",
     "utf": "UTF",
 }
 
@@ -122,6 +766,10 @@ def header_to_package_name(header: str | None) -> str | None:
 
 
 def c_symbol_to_ada_identifier(name: str) -> str:
+    symbol_names = ADA_CONFIG["symbol_ada_names"]
+    if name in symbol_names:
+        return symbol_names[name]
+
     if name.startswith("SDL_"):
         name = name[4:]
 
@@ -135,7 +783,7 @@ def c_symbol_to_ada_identifier(name: str) -> str:
     normalized = []
     for part in parts:
         lowered = part.lower()
-        normalized.append(_TOKEN_OVERRIDES.get(lowered, part))
+        normalized.append(_TOKEN_OVERRIDES.get(lowered, part.capitalize()))
 
     return "_".join(normalized)
 

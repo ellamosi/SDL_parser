@@ -107,21 +107,38 @@ Exit criteria:
 
 Current status:
 
-- a scaffold generator emits grouped package inventory stubs and a manifest
-- actual Ada declaration emission is still pending, so this milestone is not
-  yet complete
+- the generator now emits real Ada specs plus a manifest for handled symbols
+- current output is usable for review and iteration, but still needs naming,
+  type-policy, and golden-file tightening before it should replace handwritten
+  raw specs broadly
+- the preprocessor no longer skips `SDL_assert.h`, so `SDL.Raw.Assert` now
+  emits into the manifest and package output
+- `SDL_locale.h` now reaches `SDL.Raw.Locale`, including double-pointer return
+  parsing plus config-driven return and member type overrides for
+  `SDL_GetPreferredLocales` and `SDL_Locale`
+- member-name overrides are now supported in the Ada renderer, which reduced
+  the `SDL.Raw.Assert` diff without adding header-specific generator branches
+- member-default overrides are now supported in the Ada renderer, which let
+  `SDL.Raw.AsyncIO` pick up the handwritten `Outcome` record defaults and
+  package-local scalar aliases without special-case generator logic
+- `SDL.Raw.AsyncIO` now matches the handwritten raw package closely enough for
+  normalized golden comparison; the remaining direct textual diff is generator
+  provenance comments plus harmless formatting differences
+- package-specific rename control and parameter-mode overrides are now
+  supported in the Ada renderer, which brought `SDL.Raw.Assert` into
+  normalized-match territory without adding hardcoded Assert branches
 
-- [ ] Emit package prelude and package declaration boilerplate.
-- [ ] Emit scalar typedefs as Ada `subtype` declarations where appropriate.
-- [ ] Emit enums with representation clauses.
+- [x] Emit package prelude and package declaration boilerplate.
+- [x] Emit scalar typedefs as Ada `subtype` declarations where appropriate.
+- [x] Emit enums with representation clauses.
 - [ ] Emit bitflags using configurable policy, defaulting to integer subtype
   plus constants and allowing enum representation only where explicitly
   approved.
-- [ ] Emit opaque types and access types.
+- [x] Emit opaque types and access types.
 - [ ] Emit structs and unions.
-- [ ] Emit callbacks as access-to-subprogram types.
-- [ ] Emit imported functions and procedures.
-- [ ] Emit property macros and other string constants.
+- [x] Emit callbacks as access-to-subprogram types.
+- [x] Emit imported functions and procedures.
+- [x] Emit property macros and other string constants.
 - [ ] Emit numeric constants that survive preprocessing cleanly.
 
 Exit criteria:
@@ -130,8 +147,8 @@ Exit criteria:
 
 ### M4: Override And Overlay Support
 
-- [ ] Add config-driven symbol overrides.
-- [ ] Add config-driven package overrides.
+- [x] Add config-driven symbol overrides.
+- [x] Add config-driven package overrides.
 - [ ] Add support for curated helper snippets or templates.
 - [ ] Add support-header classification for symbols like `SDL_free`.
 - [ ] Add shared opaque-pointer reuse rules for symbols owned by support units.
@@ -143,8 +160,14 @@ Exit criteria:
 
 ### M5: Golden Subset Validation
 
+Current status:
+
+- checked-in diff-based validation now covers `SDL_main.h`, `SDL_time.h`,
+  `SDL_properties.h`, `SDL_process.h`, `SDL_locale.h`, `SDL_asyncio.h`, and
+  `SDL_assert.h`
+
 - [ ] Add expected outputs for the first-wave headers.
-- [ ] Add diff-based validation against checked-in golden files.
+- [x] Add diff-based validation against checked-in golden files.
 - [ ] Add smoke checks for dependency ordering and duplicate definitions.
 - [ ] Validate generated output inside `sdl3ada`.
 
@@ -152,6 +175,15 @@ Exit criteria:
 
 - golden outputs are stable and explainable
 - generator regressions fail locally and in CI
+
+Validation note:
+
+- local validation must use Python 3.10 or newer; on the current machine
+  `python` resolves to 3.14.3 and works, while `/usr/bin/python3` is 3.9.6 and
+  fails on existing `match` syntax in `SDL_parser`
+- local validation should run `python sdl_parser.py gen.ada` and the Ada test
+  suite serially; both write under `out/ada`, and parallel runs can race on
+  temporary preprocessor files
 
 ### M6: Expand Coverage
 
@@ -315,6 +347,10 @@ Initial default rules:
 
 - initial unit coverage now exists for package mapping, name conversion, and
   scaffold grouping
+- the generator has now been run successfully against the local SDL 3.4.4 core
+  checkout using `python3 sdl_parser.py gen.ada`
+- an initial handwritten golden corpus now exists for `Main`, `Time`,
+  `Properties`, and `Process`, validated through normalized diff tests
 - [ ] generator unit tests for name conversion and type mapping
 - [ ] golden diff tests for first-wave headers
 - [ ] compile generated first-wave packages in isolation where practical
@@ -334,10 +370,12 @@ Initial default rules:
 
 ## Current Blockers
 
-- End-to-end execution through `python sdl_parser.py gen.ada` is blocked in a
-  fresh checkout until `setup.py/PATH_BY_UNIT` is configured for the local SDL
-  header tree. The Ada scaffold and helper logic are syntax-checked, but this
-  repo state does not yet allow a full generator run without local setup.
+- No environment blocker is currently stopping Ada generation against the core
+  SDL 3.4.4 checkout.
+- The current blockers are generator-shape issues: first-wave golden baselines
+  are still incomplete beyond the initial subset, and several emitted
+  names/types still need Ada-specific overrides to match `sdl3ada`
+  conventions more closely.
 
 ## Immediate Next Actions
 
@@ -345,4 +383,7 @@ Initial default rules:
 - [x] define the IR dataclasses and adapter layer from current rule matches
 - [x] add Ada config skeleton with the first-wave header map
 - [x] scaffold `gen/ada.py` against the IR
-- [ ] add the first golden expected outputs from the current `sdl3ada` raw layer
+- [x] get `gen.ada` running against the local SDL 3.4.4 checkout
+- [ ] tighten first-wave naming/type overrides from generated-vs-handwritten diff
+- [x] add the first golden expected outputs from the current `sdl3ada` raw layer
+- [ ] expand the golden subset to `Assert`, `AsyncIO`, and `Locale`

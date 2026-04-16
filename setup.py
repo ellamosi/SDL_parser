@@ -1,22 +1,42 @@
+import os
 import sys
 from pathlib import Path
 
+
+_REPO_ROOT = Path(__file__).resolve().parent
+_WORKSPACE_ROOT = _REPO_ROOT.parent
+
+
+def _detect_sdl_root() -> Path:
+    env_root = os.environ.get("SDL_PARSER_SDL_ROOT")
+    candidates = [
+        Path(env_root) if env_root else None,
+        _WORKSPACE_ROOT / "sdl3ada" / ".deps" / "SDL" / "include",
+        _WORKSPACE_ROOT / "SDL-3.4.4" / "include",
+        _WORKSPACE_ROOT / "SDL" / "include",
+        _REPO_ROOT / "include",
+    ]
+
+    for candidate in candidates:
+        if candidate is None:
+            continue
+
+        if (candidate / "SDL3" / "SDL.h").exists():
+            return candidate
+
+    return _REPO_ROOT / "include"
+
+
 # NOTE: this is relative to `sdl_parser.py` if a relative path.
-SDL_ROOT = "./include"
+SDL_ROOT = str(_detect_sdl_root())
 
 
 # NOTE: these are relative paths from SDL_ROOT,
 # which defaults to "include" in the root of the project.
 # All these paths should be reasonable defaults.
-# Uncomment and change as needed.
 PATH_BY_UNIT = {
-    # "SDL": "SDL2/SDL.h",
-    # "SDL": "SDL3/SDL.h",
-    # "SDL_main": "SDL3/SDL_main.h",
-    # "SDL_vulkan": "SDL3/SDL_vulkan.h",
-    # "SDL_image": "SDL3_image/SDL_image.h",
-    # "SDL_mixer": "SDL3_mixer/SDL_mixer.h",
-    # "SDL_ttf": "SDL3_ttf/SDL_ttf.h",
+    "SDL": "SDL3/SDL.h",
+    "SDL_main": "SDL3/SDL_main.h",
 }
 
 # Validation, don't touch

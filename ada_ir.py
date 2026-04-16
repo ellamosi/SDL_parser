@@ -304,10 +304,21 @@ def _normalize_params(params: Node) -> list[IRParam]:
     return normalized
 
 
+def _pointer_depth(node: Node | None) -> int:
+    depth = 0
+    current = node
+
+    while current is not None and current.type == "pointer_declarator":
+        depth += 1
+        current = current.child_by_field_name("declarator")
+
+    return depth
+
+
 def _normalize_function_return(rules: FuncRules) -> NormalizedType:
     raw = _type_text(rules.function_return)
     if rules.function_return_ptr is not None:
-        raw += "*"
+        raw += "*" * _pointer_depth(rules.function_return_ptr)
 
     normalized = _parse_flat_type(raw)
     qualifiers = [n.text.decode() for n in _only("type_qualifier", rules.function_decl)]
@@ -339,7 +350,7 @@ def _normalize_function_return(rules: FuncRules) -> NormalizedType:
 def _normalize_callback_type(rules: CallbackRules) -> NormalizedType:
     raw = _type_text(rules.callback_return)
     if rules.callback_return_ptr is not None:
-        raw += "*"
+        raw += "*" * _pointer_depth(rules.callback_return_ptr)
 
     return_type = _parse_flat_type(raw)
     return NormalizedType(

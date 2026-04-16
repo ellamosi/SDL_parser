@@ -15,6 +15,21 @@
         (storage_class_specifier)
         type: (_) @function.return
         declarator: (pointer_declarator
+            declarator: (pointer_declarator
+                declarator: (function_declarator
+                    declarator: (identifier) @function.name
+                    parameters: (parameter_list) @function.params
+                )
+            )
+        ) @function.return_ptr
+    ) @function.decl
+) @function
+
+(
+    (declaration
+        (storage_class_specifier)
+        type: (_) @function.return
+        declarator: (pointer_declarator
             declarator: (function_declarator
                 declarator: (identifier) @function.name
                 parameters: (parameter_list) @function.params

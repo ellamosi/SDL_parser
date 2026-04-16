@@ -148,7 +148,10 @@ class Visitor(VisitorBase):
         params = rules.function_params
 
         if rules.function_return_ptr:
-            ret += "*"
+            ptr = rules.function_return_ptr
+            while ptr is not None and ptr.type == "pointer_declarator":
+                ret += "*"
+                ptr = ptr.child_by_field_name("declarator")
         if any(only("type_qualifier", rules.function_decl)):
             ret = "const " + ret
 
