@@ -259,8 +259,9 @@ Current status:
 - `ada-manifest.json` now carries package-level `with` metadata and raw-package
   dependency metadata, and that manifest data is checked against the generated
   specs
-- temp-copy overlay validation against sibling `sdl3ada` now succeeds for the
-  first-wave generated specs with `alr -n build`
+- temp-copy overlay validation against sibling `sdl3ada` is now a repeatable
+  direct-shell check with `alr -n build`; the current full-overlay failure set
+  is generator-shape and raw-compatibility work, not an environment blocker
 
 - [x] Add expected outputs for the first-wave headers.
 - [x] Add diff-based validation against checked-in golden files.
@@ -329,6 +330,13 @@ Current status:
 - support-heavy promotion exposed and fixed a generator bug in enum
   representation rendering: C-style integer literals, same-enum references,
   and simple `|` expressions are now reduced to Ada-static integer values
+- full-overlay validation against a temp copy of sibling `sdl3ada` was rerun
+  after the Ada identifier/type collision fix commit, which removed earlier
+  `Display_Id : Display_Id`-style build failures and left a narrower,
+  concrete blocker set in `Pixels`, `Video`, `IOStream`, and atomic support
+- raw spec generation now suffixes params and record members with `_Value`
+  when the emitted identifier would otherwise collide with the visible Ada
+  type name, and that behavior is covered by scaffold and golden tests
 - there are no deferred headers left in the manifest; if GPU promotion turns
   up generator limits, they now need to be tracked as concrete blockers
 - initial migration decision: yes, migrate more of `sdl3ada`'s direct imports
@@ -464,21 +472,27 @@ These are the next step because they exercise:
 - callback-heavy interfaces
 - support-type reuse
 
-## Deferred Headers
+## Formerly Deferred Headers
 
-- `SDL_gpu.h`
-- `SDL_events.h`
-- `SDL_render.h`
-- `SDL_video.h`
 - `SDL_surface.h`
+- `SDL_events.h`
+- `SDL_video.h`
+- `SDL_render.h`
+- `SDL_gpu.h`
 
-These stay deferred until the generator is stable because they carry one or
-more of:
+These started out deferred because they carry one or more of:
 
 - large constant surfaces
 - many transitive dependencies
 - unions or layout-sensitive records
 - strong interaction with hand-written thick wrappers
+
+Current state:
+
+- all five now emit real `SDL.Raw.*` specs and are covered by checked-in
+  golden files
+- the remaining work is no longer header-family deferral, but specific
+  compatibility blockers called out below for full `sdl3ada` overlay builds
 
 ## Type Mapping Rules
 
@@ -498,16 +512,16 @@ Initial default rules:
 
 ## Validation Plan
 
-- initial unit coverage now exists for package mapping, name conversion, and
-  scaffold grouping
-- the generator has now been run successfully against the local SDL 3.4.4 core
-  checkout using `python3 sdl_parser.py gen.ada`
-- an initial handwritten golden corpus now exists for `Main`, `Time`,
-  `Properties`, and `Process`, validated through normalized diff tests
-- [ ] generator unit tests for name conversion and type mapping
-- [ ] golden diff tests for first-wave headers
+- initial unit coverage now exists for package mapping, name conversion,
+  scaffold grouping, support-type reuse, and Ada identifier collision handling
+- the generator runs successfully against the local SDL 3.4.4 core checkout
+  using `python sdl_parser.py gen.ada`
+- the checked-in handwritten golden corpus now spans every tracked raw header
+  family in this plan, validated through normalized diff tests
+- [x] generator unit tests for name conversion and type mapping
+- [x] golden diff tests for first-wave headers
 - [ ] compile generated first-wave packages in isolation where practical
-- [ ] compile generated output inside `sdl3ada`
+- [ ] compile generated output inside `sdl3ada` without compatibility overlays
 - [ ] inspect provenance records on selected declarations
 
 ## Open Questions
@@ -524,11 +538,22 @@ Initial default rules:
 ## Current Blockers
 
 - No environment blocker is currently stopping Ada generation against the core
-  SDL 3.4.4 checkout.
-- The current blockers are generator-shape issues: first-wave golden baselines
-  are still incomplete beyond the initial subset, and several emitted
-  names/types still need Ada-specific overrides to match `sdl3ada`
-  conventions more closely.
+  SDL 3.4.4 checkout or the direct-shell temp-copy `sdl3ada` overlay build.
+- `SDL.Raw.Pixels` still emits Ada enums whose representation clauses are not
+  monotonic in declaration order. `gprbuild` rejects `Pixel_Format` and
+  `Colorspace` in that form, so these need a different emission strategy
+  such as integer subtypes plus constants or a curated fallback.
+- `SDL.Raw.Video` still emits a duplicate
+  `Gl_Context_Reset_Notification` identifier in the GL attribute area,
+  producing a direct Ada name conflict during `sdl3ada` compilation.
+- `SDL.Raw.IOStream` still has two compatibility gaps: the generated spec
+  exposes an unresolved `Va_List`, and handwritten `sdl-rwops.ads` expects
+  older raw names like `Status`, `Stream_Access`, and `Create_Interface`
+  that the generated package does not yet provide.
+- `SDL.Raw.Atomic` naming and access-mode details still diverge from the
+  handwritten `sdl-atomics.*` layer, which currently expects names like
+  `Atomic_U32` and `Compare_And_Swap_Atomic_U32` instead of the generated
+  `U_32` forms.
 
 ## Immediate Next Actions
 
@@ -537,6 +562,12 @@ Initial default rules:
 - [x] add Ada config skeleton with the first-wave header map
 - [x] scaffold `gen/ada.py` against the IR
 - [x] get `gen.ada` running against the local SDL 3.4.4 checkout
-- [ ] tighten first-wave naming/type overrides from generated-vs-handwritten diff
+- [x] rerun the full temp-copy `sdl3ada` overlay build after the Ada
+  identifier/type collision fix
 - [x] add the first golden expected outputs from the current `sdl3ada` raw layer
-- [ ] expand the golden subset to `Assert`, `AsyncIO`, and `Locale`
+- [x] expand the golden subset to `Assert`, `AsyncIO`, and `Locale`
+- [ ] replace unordered `SDL.Raw.Pixels` enums with an Ada-safe emission shape
+- [ ] resolve the `SDL.Raw.Video` GL reset-notification naming conflict
+- [ ] decide whether `sdl-rwops.ads` should adapt to generated `SDL.Raw.IOStream`
+  names or whether the generator should emit compatibility aliases
+- [ ] align generated atomic raw names with the existing `sdl-atomics.*` layer
