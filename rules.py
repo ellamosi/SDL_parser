@@ -1,7 +1,12 @@
 from dataclasses import dataclass
-from typing import Optional
+from typing import Any, Optional
 
-from tree_sitter import Node
+try:
+    from tree_sitter import Node
+except ModuleNotFoundError:  # pragma: no cover - fallback for helper-only tests
+    Node = Any
+
+from provenance import SourceOrigin
 
 # TODO:
 # - should you only store the contents (bytes) for some nodes (eg. name?)
@@ -27,6 +32,7 @@ class FuncRules:
     function_params: (
         Node  # TODO: do you ever need the whole node or just the named children?
     )
+    origin: Optional[SourceOrigin] = None
 
 
 def _func_rules(rules: _MultiRules) -> FuncRules:
@@ -48,6 +54,7 @@ class CallbackRules:
     callback_params: Node
     callback_return: Node
     callback_return_ptr: Optional[Node]
+    origin: Optional[SourceOrigin] = None
 
 
 def _callback_rules(rules: _MultiRules) -> CallbackRules:
@@ -66,6 +73,7 @@ class FnMacroRules:
     fn_macro_name: Node
     fn_macro_params: Node
     fn_macro_body: Node
+    origin: Optional[SourceOrigin] = None
 
 
 def _fn_macro_rules(rules: _MultiRules) -> FnMacroRules:
@@ -83,6 +91,7 @@ class BitflagRules:
     bitflag_name: Node
     bitflag_type: Node
     flags: list[Node]
+    origin: Optional[SourceOrigin] = None
 
 
 def _bitflag_rules(rules: _MultiRules) -> BitflagRules:
@@ -99,6 +108,7 @@ class EnumRules:
     root: Node
     enum_name: Node
     enum_entries: Node
+    origin: Optional[SourceOrigin] = None
 
 
 def _enum_rules(rules: _MultiRules) -> EnumRules:
@@ -113,6 +123,7 @@ def _enum_rules(rules: _MultiRules) -> EnumRules:
 class OpaqueRules:
     root: Node
     opaque_name: Node
+    origin: Optional[SourceOrigin] = None
 
 
 def _opaque_rules(rules: _MultiRules) -> OpaqueRules:
@@ -127,6 +138,7 @@ class StructRules:
     root: Node
     struct_name: Node
     struct_members: Node
+    origin: Optional[SourceOrigin] = None
 
 
 def _struct_rules(rules: _MultiRules) -> StructRules:
@@ -142,6 +154,7 @@ class UnionRules:
     root: Node
     union_name: Node
     union_members: Node
+    origin: Optional[SourceOrigin] = None
 
 
 def _union_rules(rules: _MultiRules) -> UnionRules:
@@ -157,6 +170,7 @@ class AliasRules:
     root: Node
     alias_name: Node
     alias_type: Node
+    origin: Optional[SourceOrigin] = None
 
 
 def _alias_rules(rules: _MultiRules) -> AliasRules:
@@ -172,6 +186,7 @@ class PropertyRules:
     root: Node
     prop_name: Node
     prop_key: Node
+    origin: Optional[SourceOrigin] = None
 
 
 def _property_rules(rules: _MultiRules) -> PropertyRules:
@@ -187,6 +202,7 @@ class ConstRules:
     root: Node
     const_name: Node
     const_value: Node
+    origin: Optional[SourceOrigin] = None
 
 
 def _const_rules(rules: _MultiRules) -> ConstRules:
@@ -201,6 +217,7 @@ def _const_rules(rules: _MultiRules) -> ConstRules:
 class CondRules:
     root: Node
     cond_text: Node
+    origin: Optional[SourceOrigin] = None
 
 
 def _cond_rules(rules: _MultiRules) -> CondRules:

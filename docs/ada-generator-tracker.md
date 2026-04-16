@@ -68,8 +68,8 @@ The exact filenames can move, but the split should remain:
 ### M0: Freeze Target Shape
 
 - [ ] Write down the exact raw-layer conventions the generator must follow.
-- [ ] List header families that map to first-class `SDL.Raw.*` packages.
-- [ ] List support headers that stay internal or require curation.
+- [x] List header families that map to first-class `SDL.Raw.*` packages.
+- [x] List support headers that stay internal or require curation.
 - [ ] Define the initial golden subset.
 
 Exit criteria:
@@ -79,11 +79,11 @@ Exit criteria:
 
 ### M1: Provenance-Aware IR
 
-- [ ] Preserve original header provenance through preprocessing.
-- [ ] Introduce an IR layer between tree-sitter matches and generators.
-- [ ] Represent all declarations with normalized type information.
-- [ ] Record referenced types and referenced symbols for dependency analysis.
-- [ ] Carry platform-conditional metadata into the IR.
+- [x] Preserve original header provenance through preprocessing.
+- [x] Introduce an IR layer between tree-sitter matches and generators.
+- [x] Represent all declarations with normalized type information.
+- [x] Record referenced types and referenced symbols for dependency analysis.
+- [x] Carry platform-conditional metadata into the IR.
 
 Exit criteria:
 
@@ -93,9 +93,9 @@ Exit criteria:
 ### M2: Ada Type And Package Model
 
 - [ ] Implement C-to-Ada type classification rules.
-- [ ] Implement package-name derivation from header family names.
+- [x] Implement package-name derivation from header family names.
 - [ ] Implement intra-package and inter-package dependency computation.
-- [ ] Implement naming conversion from `SDL_FooBar` to Ada `Foo_Bar`.
+- [x] Implement naming conversion from `SDL_FooBar` to Ada `Foo_Bar`.
 - [ ] Implement support-type reuse rules for shared opaque pointers.
 
 Exit criteria:
@@ -104,6 +104,12 @@ Exit criteria:
 - required `with` dependencies can be derived mechanically
 
 ### M3: Ada Generator MVP
+
+Current status:
+
+- a scaffold generator emits grouped package inventory stubs and a manifest
+- actual Ada declaration emission is still pending, so this milestone is not
+  yet complete
 
 - [ ] Emit package prelude and package declaration boilerplate.
 - [ ] Emit scalar typedefs as Ada `subtype` declarations where appropriate.
@@ -307,6 +313,8 @@ Initial default rules:
 
 ## Validation Plan
 
+- initial unit coverage now exists for package mapping, name conversion, and
+  scaffold grouping
 - [ ] generator unit tests for name conversion and type mapping
 - [ ] golden diff tests for first-wave headers
 - [ ] compile generated first-wave packages in isolation where practical
@@ -324,10 +332,17 @@ Initial default rules:
 - Should function-like macros ever be emitted directly, or only through curated
   overlays?
 
+## Current Blockers
+
+- End-to-end execution through `python sdl_parser.py gen.ada` is blocked in a
+  fresh checkout until `setup.py/PATH_BY_UNIT` is configured for the local SDL
+  header tree. The Ada scaffold and helper logic are syntax-checked, but this
+  repo state does not yet allow a full generator run without local setup.
+
 ## Immediate Next Actions
 
-- [ ] implement provenance preservation in preprocessing
-- [ ] define the IR dataclasses and adapter layer from current rule matches
-- [ ] add Ada config skeleton with the first-wave header map
-- [ ] scaffold `gen/ada.py` against the IR
+- [x] implement provenance preservation in preprocessing
+- [x] define the IR dataclasses and adapter layer from current rule matches
+- [x] add Ada config skeleton with the first-wave header map
+- [x] scaffold `gen/ada.py` against the IR
 - [ ] add the first golden expected outputs from the current `sdl3ada` raw layer
