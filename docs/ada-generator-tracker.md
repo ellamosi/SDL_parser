@@ -354,6 +354,16 @@ Current status:
   `SDL_MOUSE_TOUCHID` with unsigned-safe sentinel constants, and the latest
   fresh overlay build narrows the remaining hard failures to `SDL.Raw.IOStream`
   compatibility plus its unresolved `Va_List`
+- `RWops` direction is now decided: SDL2-style compatibility stays in the
+  thick layer, so `sdl-rwops.ads` should adapt to the generated
+  `SDL.Raw.IOStream` surface instead of forcing the thin layer to preserve the
+  older handwritten raw names
+- that decision removes generator pressure to preserve old names like
+  `Status`, `Stream_Access`, and `Windows_Handle_Property` purely for thick
+  compatibility, but it does not remove the remaining thin-layer `IOStream`
+  work: the generator still needs correct callback typedefs, a correct
+  `IO_Stream_Interface` function-pointer record shape, and a curated Ada
+  treatment for `SDL_IOvprintf` / `va_list`
 - there are no deferred headers left in the manifest; if GPU promotion turns
   up generator limits, they now need to be tracked as concrete blockers
 - initial migration decision: yes, migrate more of `sdl3ada`'s direct imports
@@ -545,8 +555,6 @@ Initial default rules:
 
 - Should the Ada generator read one merged IR and regroup by original header,
   or should parsing move to one-header-at-a-time for Ada mode?
-- How much of the existing `sdl3ada` support layer should be treated as
-  reusable support output versus hand-maintained code?
 - Should unions be emitted immediately, or should some union-heavy families be
   blocked behind explicit allowlists?
 - Should function-like macros ever be emitted directly, or only through curated
@@ -556,13 +564,58 @@ Initial default rules:
 
 - No environment blocker is currently stopping Ada generation against the core
   SDL 3.4.4 checkout or the direct-shell temp-copy `sdl3ada` overlay build.
-- `SDL.Raw.IOStream` still has two compatibility gaps: the generated spec
-  exposes an unresolved `Va_List`, and handwritten `sdl-rwops.ads` expects
-  older raw names like `Status`, `Stream_Access`, and `Create_Interface`
-  that the generated package does not yet provide.
+- `sdl-rwops.ads` still targets the older handwritten `SDL.Raw.IOStream`
+  surface instead of the generated one. That is now tracked as thick-layer
+  adaptation work, not as a reason to add legacy compatibility aliases to the
+  thin layer.
+- `SDL.Raw.IOStream` still has three real thin-layer gaps even after that
+  boundary decision:
+  1. the generated spec exposes an unresolved `Va_List`
+  2. the generated spec does not yet emit the `Size_Callback`,
+     `Seek_Callback`, `Read_Callback`, `Write_Callback`, `Flush_Callback`, and
+     `Close_Callback` callback typedefs that SDL 3's `SDL_IOStreamInterface`
+     requires
+  3. the generated `IO_Stream_Interface` record does not yet model SDL 3's
+     function-pointer fields correctly, so adapting `RWops` alone will not
+     make custom-interface use compile
 - `SDL.Raw.Pixels` still emits comment formatting that triggers `-gnatyc`
   style warnings in `sdl3ada`, but those warnings no longer stop the overlay
   build once the enum-shape issue is fixed.
+
+## IOStream Boundary Decision
+
+Policy:
+
+- `SDL.Raw.IOStream` should stay thin and SDL3-shaped
+- `SDL.RWops` should carry SDL2-style compatibility in the thick layer
+- the Ada generator should not preserve old handwritten raw names solely for
+  `RWops`
+
+Expected to disappear once `RWops` is adapted:
+
+- references to old raw names such as `Status`, `Ready`, `Error`,
+  `End_Of_File`, `Not_Ready`, `Read_Only`, `Write_Only`
+- references to `Stream_Access`
+- references to older property constant names like
+  `Windows_Handle_Property`, `Stdio_File_Property`,
+  `File_Descriptor_Property`, `Android_AAsset_Property`,
+  `Memory_Pointer_Property`, `Memory_Size_Property`,
+  `Memory_Free_Function_Property`, `Dynamic_Memory_Property`, and
+  `Dynamic_Chunk_Size_Property`
+- any reliance on a thin-layer `Create_Interface` helper that exists only to
+  match the previous handwritten raw package
+
+Will remain thin-layer blockers after `RWops` is adapted:
+
+- unresolved `Va_List` in `SDL.Raw.IOStream`
+- missing `SDL_IOStreamInterface` callback typedef emission
+- incorrect `IO_Stream_Interface` record shape in generated raw output
+
+Concrete split:
+
+- thick-layer adaptation belongs in `sdl3ada/src/sdl-rwops.ads` and
+  `sdl3ada/src/sdl-rwops.adb`
+- thin-layer shape fixes belong in `SDL_parser`'s Ada generator and tests
 
 ## Immediate Next Actions
 
@@ -577,8 +630,17 @@ Initial default rules:
 - [x] expand the golden subset to `Assert`, `AsyncIO`, and `Locale`
 - [x] replace unordered `SDL.Raw.Pixels` enums with an Ada-safe emission shape
 - [x] resolve the `SDL.Raw.Video` GL reset-notification naming conflict
-- [ ] decide whether `sdl-rwops.ads` should adapt to generated `SDL.Raw.IOStream`
-  names or whether the generator should emit compatibility aliases
+- [x] decide that `sdl-rwops.ads` should adapt to generated `SDL.Raw.IOStream`
+  names instead of pushing legacy aliases into the thin layer
+- [ ] adapt `sdl-rwops.ads` and `sdl-rwops.adb` to the generated
+  `SDL.Raw.IOStream` naming surface where the mismatch is only compatibility
+  naming
+- [ ] teach the Ada generator to emit the `SDL_IOStreamInterface` callback
+  typedefs required by SDL 3
+- [ ] teach the Ada generator to emit `IO_Stream_Interface` with
+  access-to-subprogram fields instead of scalar placeholder fields
+- [ ] decide and implement a curated Ada treatment for `SDL_IOvprintf` /
+  `va_list`
 - [x] align generated atomic raw names with the existing `sdl-atomics.*` layer
 - [x] render `SDL.Raw.Touch` sentinel IDs with unsigned-safe constants
 - [ ] decide whether to normalize unhandled-comment formatting for `-gnatyc`
