@@ -240,8 +240,8 @@ Exit criteria:
 Current status:
 
 - checked-in diff-based validation now covers `SDL_main.h`, `SDL_time.h`,
-  `SDL_properties.h`, `SDL_process.h`, `SDL_locale.h`, `SDL_asyncio.h`, and
-  `SDL_assert.h`
+  `SDL_properties.h`, `SDL_process.h`, `SDL_locale.h`, `SDL_asyncio.h`,
+  `SDL_assert.h`, and `SDL_filesystem.h`
 - the first-wave header corpus is now present under `tests/golden/ada/expected`
 - smoke validation now checks that every manifest package produces a spec, that
   `SDL.Raw.*` dependencies resolve to generated units without cycles, and that
@@ -285,6 +285,13 @@ Validation note:
   state under `/tmp`, while the direct shell workflow succeeds
 
 ### M6: Expand Coverage
+
+Current status:
+
+- `SDL_filesystem.h` is now checked into the Ada golden set as the first
+  second-wave header, which extends regression coverage beyond the original
+  first-wave subset without yet claiming handwritten-shape parity for the rest
+  of the second-wave families
 
 - [ ] Add second-wave subsystem headers.
 - [ ] Tackle support-heavy families separately.
