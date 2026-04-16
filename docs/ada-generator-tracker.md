@@ -380,6 +380,16 @@ Current status:
   failures are gone, and a follow-up fresh overlay build confirms that the
   `Va_List` failure is gone too; the remaining `IOStream` issues are now the
   planned `RWops` thick-layer adaptation only
+- that remaining thick-layer adaptation is now implemented in sibling
+  `sdl3ada` branch `sdl3-purer-rwops` commit `382c419`
+  (`Adapt RWops to generated IOStream raw surface`): `SDL.RWops` now keeps
+  the older compatibility names locally, `src/sdl-raw-iostream.ads` was
+  synced to the generated raw surface, and a direct `alr -n build` there now
+  succeeds
+- with that sibling change in place, the previously tracked `IOStream` /
+  `RWops` compatibility blocker is no longer active; the remaining work in
+  this plan is validation breadth and migration follow-through rather than a
+  known core SDL 3.4.4 raw-layer compile blocker
 - there are no deferred headers left in the manifest; if GPU promotion turns
   up generator limits, they now need to be tracked as concrete blockers
 - initial migration decision: yes, migrate more of `sdl3ada`'s direct imports
@@ -579,11 +589,11 @@ Initial default rules:
 ## Current Blockers
 
 - No environment blocker is currently stopping Ada generation against the core
-  SDL 3.4.4 checkout or the direct-shell temp-copy `sdl3ada` overlay build.
-- `sdl-rwops.ads` still targets the older handwritten `SDL.Raw.IOStream`
-  surface instead of the generated one. That is now tracked as thick-layer
-  adaptation work, not as a reason to add legacy compatibility aliases to the
-  thin layer.
+  SDL 3.4.4 checkout or `sdl3ada` integration validation.
+- No currently known raw-layer compile blocker remains for the core SDL 3.4.4
+  target. The previous `RWops` compatibility blocker was resolved in sibling
+  `sdl3ada` branch `sdl3-purer-rwops` commit `382c419`; the next follow-up is
+  a fresh full generated-overlay rerun against that branch.
 
 ## IOStream Boundary Decision
 
@@ -619,6 +629,8 @@ Concrete split:
 - thick-layer adaptation belongs in `sdl3ada/src/sdl-rwops.ads` and
   `sdl3ada/src/sdl-rwops.adb`
 - thin-layer shape fixes belong in `SDL_parser`'s Ada generator and tests
+- the thick-layer side is now implemented in sibling `sdl3ada` branch
+  `sdl3-purer-rwops` commit `382c419`
 
 ## Immediate Next Actions
 
@@ -635,7 +647,7 @@ Concrete split:
 - [x] resolve the `SDL.Raw.Video` GL reset-notification naming conflict
 - [x] decide that `sdl-rwops.ads` should adapt to generated `SDL.Raw.IOStream`
   names instead of pushing legacy aliases into the thin layer
-- [ ] adapt `sdl-rwops.ads` and `sdl-rwops.adb` to the generated
+- [x] adapt `sdl-rwops.ads` and `sdl-rwops.adb` to the generated
   `SDL.Raw.IOStream` naming surface where the mismatch is only compatibility
   naming
 - [x] teach the Ada generator to emit the `SDL_IOStreamInterface` callback
@@ -648,3 +660,6 @@ Concrete split:
 - [x] render `SDL.Raw.Touch` sentinel IDs with unsigned-safe constants
 - [x] decide whether to normalize unhandled-comment formatting for `-gnatyc`
   cleanliness once `IOStream` is no longer blocking the overlay build
+- [ ] rerun the full temp-copy `sdl3ada` overlay build against the branch that
+  includes `sdl3-purer-rwops` commit `382c419` to confirm end-to-end parser
+  output integration
