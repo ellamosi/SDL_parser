@@ -14,6 +14,7 @@ GOLDEN_FILES = (
     "sdl-raw-asyncio.ads",
     "sdl-raw-events.ads",
     "sdl-raw-filesystem.ads",
+    "sdl-raw-gpu.ads",
     "sdl-raw-iostream.ads",
     "sdl-raw-locale.ads",
     "sdl-raw-main.ads",
