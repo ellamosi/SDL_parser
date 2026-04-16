@@ -829,6 +829,18 @@ ADA_CONFIG = {
         "enum_allowlist": set(),
         "symbol_policies": {},
     },
+    "enum_policy": {
+        "default": "enum_with_representation",
+        "integer_subtype_allowlist": {
+            "SDL_PixelFormat",
+            "SDL_Colorspace",
+        },
+        "symbol_policies": {},
+    },
+    "enum_integer_type_overrides": {
+        "SDL_PixelFormat": "Interfaces.Unsigned_32",
+        "SDL_Colorspace": "Interfaces.Unsigned_32",
+    },
 }
 
 

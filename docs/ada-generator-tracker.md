@@ -345,6 +345,11 @@ Current status:
   naming and uses `access constant` for raw getter parameters, and a fresh
   temp-copy overlay build confirms that atomic support is no longer in the
   remaining blocker list
+- a generator-level enum fallback now emits selected enums as integer subtypes
+  plus constants, which clears the unordered `SDL.Raw.Pixels` enum failures
+  for `Pixel_Format` and `Colorspace`; the next fresh overlay build exposed a
+  new `SDL.Raw.Touch` sentinel-constant range issue after `Pixels` stopped
+  failing first
 - there are no deferred headers left in the manifest; if GPU promotion turns
   up generator limits, they now need to be tracked as concrete blockers
 - initial migration decision: yes, migrate more of `sdl3ada`'s direct imports
@@ -547,14 +552,14 @@ Initial default rules:
 
 - No environment blocker is currently stopping Ada generation against the core
   SDL 3.4.4 checkout or the direct-shell temp-copy `sdl3ada` overlay build.
-- `SDL.Raw.Pixels` still emits Ada enums whose representation clauses are not
-  monotonic in declaration order. `gprbuild` rejects `Pixel_Format` and
-  `Colorspace` in that form, so these need a different emission strategy
-  such as integer subtypes plus constants or a curated fallback.
 - `SDL.Raw.IOStream` still has two compatibility gaps: the generated spec
   exposes an unresolved `Va_List`, and handwritten `sdl-rwops.ads` expects
   older raw names like `Status`, `Stream_Access`, and `Create_Interface`
   that the generated package does not yet provide.
+- `SDL.Raw.Touch` still emits `SDL_TOUCH_MOUSEID` and `SDL_MOUSE_TOUCHID` as
+  conversions from `-1` into unsigned ID subtypes, which Ada rejects as
+  out-of-range static expressions. Those sentinel constants need a curated
+  unsigned-safe rendering.
 
 ## Immediate Next Actions
 
@@ -567,8 +572,9 @@ Initial default rules:
   identifier/type collision fix
 - [x] add the first golden expected outputs from the current `sdl3ada` raw layer
 - [x] expand the golden subset to `Assert`, `AsyncIO`, and `Locale`
-- [ ] replace unordered `SDL.Raw.Pixels` enums with an Ada-safe emission shape
+- [x] replace unordered `SDL.Raw.Pixels` enums with an Ada-safe emission shape
 - [x] resolve the `SDL.Raw.Video` GL reset-notification naming conflict
 - [ ] decide whether `sdl-rwops.ads` should adapt to generated `SDL.Raw.IOStream`
   names or whether the generator should emit compatibility aliases
 - [x] align generated atomic raw names with the existing `sdl-atomics.*` layer
+- [ ] render `SDL.Raw.Touch` sentinel IDs with unsigned-safe constants

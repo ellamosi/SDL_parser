@@ -337,6 +337,10 @@ class _PackageRenderer:
         if not symbol.entries:
             return [self._comment_for_symbol(symbol, reason="Enum without entries")]
 
+        policy = self._enum_policy(symbol)
+        if policy == "integer_subtype_and_constants":
+            return self._render_enum_as_integer_subtype(symbol)
+
         name = self._symbol_name(symbol)
         self._use_type("C.int")
         lines = [f"   type {name} is", "     ("]
@@ -389,6 +393,48 @@ class _PackageRenderer:
 
             suffix = "," if index + 1 < len(symbol.entries) else ");"
             lines.append(f"      {literal_name} => {value}{suffix}")
+
+        return lines
+
+    def _render_enum_as_integer_subtype(self, symbol: AdaSymbol) -> list[str]:
+        if not symbol.entries:
+            return [self._comment_for_symbol(symbol, reason="Enum without entries")]
+
+        name = self._symbol_name(symbol)
+        target = self._enum_integer_target_type(symbol)
+        lines = [f"   subtype {name} is {target};", ""]
+        enum_values = ADA_CONFIG.get("enum_literal_names", {}).get(symbol.c_name, {})
+
+        resolved_entry_values: dict[str, int] = {}
+        next_implicit_value = 0
+        for index, entry in enumerate(symbol.entries):
+            literal_name = enum_values.get(entry.c_name, self._enum_literal_name(symbol, entry))
+            if entry.value is not None:
+                rendered = self._render_enum_integer_expression(
+                    entry.value,
+                    resolved_entry_values,
+                )
+                if rendered is None:
+                    value = entry.value
+                    parsed_value = self._parse_enum_integer(entry.value)
+                else:
+                    value, parsed_value = rendered
+
+                next_implicit_value = None if parsed_value is None else parsed_value + 1
+            else:
+                if next_implicit_value is None:
+                    value = str(index)
+                    parsed_value = index
+                    next_implicit_value = index + 1
+                else:
+                    value = str(next_implicit_value)
+                    parsed_value = next_implicit_value
+                    next_implicit_value += 1
+
+            if parsed_value is not None:
+                resolved_entry_values[entry.c_name] = parsed_value
+
+            lines.append(f"   {literal_name} : constant {name} := {value};")
 
         return lines
 
@@ -764,6 +810,24 @@ class _PackageRenderer:
             return "enum_with_representation"
 
         return config.get("default", "integer_subtype_and_constants")
+
+    def _enum_policy(self, symbol: AdaSymbol) -> str:
+        config = ADA_CONFIG.get("enum_policy", {})
+        symbol_policies = config.get("symbol_policies", {})
+        if symbol.c_name in symbol_policies:
+            return symbol_policies[symbol.c_name]
+
+        if symbol.c_name in config.get("integer_subtype_allowlist", set()):
+            return "integer_subtype_and_constants"
+
+        return config.get("default", "enum_with_representation")
+
+    def _enum_integer_target_type(self, symbol: AdaSymbol) -> str:
+        target = ADA_CONFIG.get("enum_integer_type_overrides", {}).get(symbol.c_name)
+        if target is not None:
+            return self._use_type(target)
+
+        return self._use_type("C.int")
 
     def _const_value(
         self,

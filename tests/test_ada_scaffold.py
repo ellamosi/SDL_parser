@@ -297,6 +297,48 @@ class AdaScaffoldTests(unittest.TestCase):
         self.assertIn("Scalemode_Linear => 1,", stub)
         self.assertIn("Scalemode_Pixelart => 2);", stub)
 
+    def test_render_package_stub_can_emit_selected_enums_as_integer_subtypes(self):
+        original_policy = dict(ADA_CONFIG["enum_policy"])
+        policy = dict(original_policy)
+        policy["integer_subtype_allowlist"] = set(
+            original_policy.get("integer_subtype_allowlist", set())
+        )
+        policy["integer_subtype_allowlist"].add("SDL_TestEnum")
+
+        original_types = dict(ADA_CONFIG.get("enum_integer_type_overrides", {}))
+        enum_types = dict(original_types)
+        enum_types["SDL_TestEnum"] = "Interfaces.Unsigned_32"
+
+        with patch.dict(
+            ADA_CONFIG,
+            {
+                "enum_policy": policy,
+                "enum_integer_type_overrides": enum_types,
+            },
+            clear=False,
+        ):
+            stub = _render_package_stub(
+                "SDL.Raw.Test",
+                [
+                    _symbol(
+                        c_name="SDL_TestEnum",
+                        kind="enum",
+                        header="SDL3/SDL_test.h",
+                        entries=[
+                            IRValueEntry(c_name="SDL_TEST_ALPHA", value="0x20u"),
+                            IRValueEntry(c_name="SDL_TEST_BETA", value="SDL_TEST_ALPHA"),
+                            IRValueEntry(c_name="SDL_TEST_GAMMA", value="0x10u"),
+                        ],
+                    ),
+                ],
+            )
+
+        self.assertIn("subtype Test_Enum is Interfaces.Unsigned_32;", stub)
+        self.assertIn("Alpha : constant Test_Enum := 16#20#;", stub)
+        self.assertIn("Beta : constant Test_Enum := 32;", stub)
+        self.assertIn("Gamma : constant Test_Enum := 16#10#;", stub)
+        self.assertNotIn("for Test_Enum use", stub)
+
     def test_render_package_stub_avoids_param_names_that_match_type_names(self):
         stub = _render_package_stub(
             "SDL.Raw.Video",
