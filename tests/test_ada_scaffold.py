@@ -63,6 +63,10 @@ class AdaConfigTests(unittest.TestCase):
             c_symbol_to_ada_identifier("SDL_IOStreamInterface"),
             "IO_Stream_Interface",
         )
+        self.assertEqual(
+            c_symbol_to_ada_identifier("SDL_GLContextResetNotification"),
+            "Gl_Context_Reset_Notifications",
+        )
         self.assertEqual(c_symbol_to_ada_identifier("SDL_Delay"), "Wait_Delay")
         self.assertEqual(c_symbol_to_ada_identifier("type"), "Kind")
         self.assertEqual(c_symbol_to_ada_identifier("entry"), "Item")

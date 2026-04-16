@@ -298,11 +298,11 @@ package SDL.Raw.Video is
 
    Gl_Context_Release_Behavior_Flush : constant Gl_Context_Release_Flag := 16#0001#;
 
-   subtype Gl_Context_Reset_Notification is Interfaces.Unsigned_32;
+   subtype Gl_Context_Reset_Notifications is Interfaces.Unsigned_32;
 
-   Gl_Context_Reset_No_Notification : constant Gl_Context_Reset_Notification := 16#0000#;
+   Gl_Context_Reset_No_Notification : constant Gl_Context_Reset_Notifications := 16#0000#;
 
-   Gl_Context_Reset_Lose_Context : constant Gl_Context_Reset_Notification := 16#0001#;
+   Gl_Context_Reset_Lose_Context : constant Gl_Context_Reset_Notifications := 16#0001#;
 
    function Get_Num_Video_Drivers return C.int
    with

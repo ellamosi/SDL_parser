@@ -337,6 +337,10 @@ Current status:
 - raw spec generation now suffixes params and record members with `_Value`
   when the emitted identifier would otherwise collide with the visible Ada
   type name, and that behavior is covered by scaffold and golden tests
+- a follow-up `SDL_GLContextResetNotification` Ada-name override now avoids
+  the `Gl_Context_Reset_Notification` symbol clash in `SDL.Raw.Video`, and a
+  fresh temp-copy overlay build confirms that `Video` is no longer in the
+  remaining blocker list
 - there are no deferred headers left in the manifest; if GPU promotion turns
   up generator limits, they now need to be tracked as concrete blockers
 - initial migration decision: yes, migrate more of `sdl3ada`'s direct imports
@@ -543,9 +547,6 @@ Initial default rules:
   monotonic in declaration order. `gprbuild` rejects `Pixel_Format` and
   `Colorspace` in that form, so these need a different emission strategy
   such as integer subtypes plus constants or a curated fallback.
-- `SDL.Raw.Video` still emits a duplicate
-  `Gl_Context_Reset_Notification` identifier in the GL attribute area,
-  producing a direct Ada name conflict during `sdl3ada` compilation.
 - `SDL.Raw.IOStream` still has two compatibility gaps: the generated spec
   exposes an unresolved `Va_List`, and handwritten `sdl-rwops.ads` expects
   older raw names like `Status`, `Stream_Access`, and `Create_Interface`
@@ -567,7 +568,7 @@ Initial default rules:
 - [x] add the first golden expected outputs from the current `sdl3ada` raw layer
 - [x] expand the golden subset to `Assert`, `AsyncIO`, and `Locale`
 - [ ] replace unordered `SDL.Raw.Pixels` enums with an Ada-safe emission shape
-- [ ] resolve the `SDL.Raw.Video` GL reset-notification naming conflict
+- [x] resolve the `SDL.Raw.Video` GL reset-notification naming conflict
 - [ ] decide whether `sdl-rwops.ads` should adapt to generated `SDL.Raw.IOStream`
   names or whether the generator should emit compatibility aliases
 - [ ] align generated atomic raw names with the existing `sdl-atomics.*` layer
