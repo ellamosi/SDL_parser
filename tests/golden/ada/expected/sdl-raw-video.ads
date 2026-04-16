@@ -44,7 +44,7 @@ package SDL.Raw.Video is
      Convention => C;
 
    type Display_Mode is record
-      Display_Id : Display_Id;
+      Display_Id_Value : Display_Id;
       Format : SDL.Raw.Pixels.Pixel_Format;
       W : C.int;
       H : C.int;
@@ -343,7 +343,7 @@ package SDL.Raw.Video is
      External_Name => "SDL_GetPrimaryDisplay";
 
    function Get_Display_Properties
-     (Display_Id : in Display_Id) return SDL.Raw.Properties.ID
+     (Display_Id_Value : in Display_Id) return SDL.Raw.Properties.ID
    with
      Import        => True,
      Convention    => C,
@@ -358,51 +358,51 @@ package SDL.Raw.Video is
    Display_Windows_Hmonitor_Pointer_Property : constant String := "SDL.display.windows.hmonitor";
 
    function Get_Display_Name
-     (Display_Id : in Display_Id) return CS.chars_ptr
+     (Display_Id_Value : in Display_Id) return CS.chars_ptr
    with
      Import        => True,
      Convention    => C,
      External_Name => "SDL_GetDisplayName";
 
    function Get_Display_Bounds
-     (Display_Id : in Display_Id;
-      Rect : access SDL.Raw.Rect.Rect) return CE.bool
+     (Display_Id_Value : in Display_Id;
+      Rect_Value : access SDL.Raw.Rect.Rect) return CE.bool
    with
      Import        => True,
      Convention    => C,
      External_Name => "SDL_GetDisplayBounds";
 
    function Get_Display_Usable_Bounds
-     (Display_Id : in Display_Id;
-      Rect : access SDL.Raw.Rect.Rect) return CE.bool
+     (Display_Id_Value : in Display_Id;
+      Rect_Value : access SDL.Raw.Rect.Rect) return CE.bool
    with
      Import        => True,
      Convention    => C,
      External_Name => "SDL_GetDisplayUsableBounds";
 
    function Get_Natural_Display_Orientation
-     (Display_Id : in Display_Id) return Display_Orientation
+     (Display_Id_Value : in Display_Id) return Display_Orientation
    with
      Import        => True,
      Convention    => C,
      External_Name => "SDL_GetNaturalDisplayOrientation";
 
    function Get_Current_Display_Orientation
-     (Display_Id : in Display_Id) return Display_Orientation
+     (Display_Id_Value : in Display_Id) return Display_Orientation
    with
      Import        => True,
      Convention    => C,
      External_Name => "SDL_GetCurrentDisplayOrientation";
 
    function Get_Display_Content_Scale
-     (Display_Id : in Display_Id) return C.C_float
+     (Display_Id_Value : in Display_Id) return C.C_float
    with
      Import        => True,
      Convention    => C,
      External_Name => "SDL_GetDisplayContentScale";
 
    function Get_Fullscreen_Display_Modes
-     (Display_Id : in Display_Id;
+     (Display_Id_Value : in Display_Id;
       Count : access C.int) return System.Address
    with
      Import        => True,
@@ -410,7 +410,7 @@ package SDL.Raw.Video is
      External_Name => "SDL_GetFullscreenDisplayModes";
 
    function Get_Closest_Fullscreen_Display_Mode
-     (Display_Id : in Display_Id;
+     (Display_Id_Value : in Display_Id;
       W : in C.int;
       H : in C.int;
       Refresh_Rate : in C.C_float;
@@ -422,28 +422,28 @@ package SDL.Raw.Video is
      External_Name => "SDL_GetClosestFullscreenDisplayMode";
 
    function Get_Desktop_Display_Mode
-     (Display_Id : in Display_Id) return access constant Display_Mode
+     (Display_Id_Value : in Display_Id) return access constant Display_Mode
    with
      Import        => True,
      Convention    => C,
      External_Name => "SDL_GetDesktopDisplayMode";
 
    function Get_Current_Display_Mode
-     (Display_Id : in Display_Id) return access constant Display_Mode
+     (Display_Id_Value : in Display_Id) return access constant Display_Mode
    with
      Import        => True,
      Convention    => C,
      External_Name => "SDL_GetCurrentDisplayMode";
 
    function Get_Display_For_Point
-     (Point : access constant SDL.Raw.Rect.Point) return Display_Id
+     (Point_Value : access constant SDL.Raw.Rect.Point) return Display_Id
    with
      Import        => True,
      Convention    => C,
      External_Name => "SDL_GetDisplayForPoint";
 
    function Get_Display_For_Rect
-     (Rect : access constant SDL.Raw.Rect.Rect) return Display_Id
+     (Rect_Value : access constant SDL.Raw.Rect.Rect) return Display_Id
    with
      Import        => True,
      Convention    => C,
@@ -782,7 +782,7 @@ package SDL.Raw.Video is
 
    function Get_Window_Safe_Area
      (Window : in Window_Access;
-      Rect : access SDL.Raw.Rect.Rect) return CE.bool
+      Rect_Value : access SDL.Raw.Rect.Rect) return CE.bool
    with
      Import        => True,
      Convention    => C,
@@ -1046,7 +1046,7 @@ package SDL.Raw.Video is
 
    function Set_Window_Mouse_Rect
      (Window : in Window_Access;
-      Rect : access constant SDL.Raw.Rect.Rect) return CE.bool
+      Rect_Value : access constant SDL.Raw.Rect.Rect) return CE.bool
    with
      Import        => True,
      Convention    => C,

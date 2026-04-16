@@ -507,6 +507,7 @@ class _PackageRenderer:
                 member_type = self._use_type(member_override)
             else:
                 member_type = self._map_type(symbol, member.type, context="field")
+            member_name = self._avoid_type_name_collision(member_name, member_type)
             default_expr = self._member_default_override(symbol, member.c_name)
             if default_expr is None:
                 lines.append(f"      {member_name} : {member_type};")
@@ -546,6 +547,7 @@ class _PackageRenderer:
                 member_type = self._use_type(member_override)
             else:
                 member_type = self._map_type(symbol, member.type, context="field")
+            member_name = self._avoid_type_name_collision(member_name, member_type)
             lines.append(f"         when {literal_name} =>")
             lines.append(f"            {member_name} : {member_type};")
 
@@ -674,7 +676,8 @@ class _PackageRenderer:
                 c_name=param.c_name,
                 param_type=param_type,
             )
-            rendered.append(f"{param_name} : {mode}{param_type};")
+            rendered_name = self._avoid_type_name_collision(param_name, param_type)
+            rendered.append(f"{rendered_name} : {mode}{param_type};")
 
         if rendered:
             rendered[-1] = rendered[-1][:-1]
@@ -722,6 +725,16 @@ class _PackageRenderer:
             .get(symbol.c_name, {})
             .get(c_name, c_symbol_to_ada_identifier(c_name))
         )
+
+    def _avoid_type_name_collision(self, name: str, type_name: str) -> str:
+        normalized_type_name = type_name.removeprefix("access constant ")
+        normalized_type_name = normalized_type_name.removeprefix("access all ")
+        normalized_type_name = normalized_type_name.removeprefix("access ")
+        simple_type_name = normalized_type_name.split(".")[-1]
+        if name.lower() == simple_type_name.lower():
+            return sanitize_ada_identifier(f"{name}_Value")
+
+        return name
 
     def _member_default_override(
         self,

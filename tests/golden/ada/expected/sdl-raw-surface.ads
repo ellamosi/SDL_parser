@@ -115,7 +115,7 @@ package SDL.Raw.Surface is
 
    function Set_Surface_Colorspace
      (Surface : in Surface_Access;
-      Colorspace : in SDL.Raw.Pixels.Colorspace) return CE.bool
+      Colorspace_Value : in SDL.Raw.Pixels.Colorspace) return CE.bool
    with
      Import        => True,
      Convention    => C,
@@ -137,7 +137,7 @@ package SDL.Raw.Surface is
 
    function Set_Surface_Palette
      (Surface : in Surface_Access;
-      Palette : access SDL.Raw.Pixels.Palette) return CE.bool
+      Palette_Value : access SDL.Raw.Pixels.Palette) return CE.bool
    with
      Import        => True,
      Convention    => C,
@@ -350,7 +350,7 @@ package SDL.Raw.Surface is
 
    function Set_Surface_Blend_Mode
      (Surface : in Surface_Access;
-      Blend_Mode : in SDL.Raw.Blendmode.Blend_Mode) return CE.bool
+      Blend_Mode_Value : in SDL.Raw.Blendmode.Blend_Mode) return CE.bool
    with
      Import        => True,
      Convention    => C,
@@ -358,7 +358,7 @@ package SDL.Raw.Surface is
 
    function Get_Surface_Blend_Mode
      (Surface : in Surface_Access;
-      Blend_Mode : access SDL.Raw.Blendmode.Blend_Mode) return CE.bool
+      Blend_Mode_Value : access SDL.Raw.Blendmode.Blend_Mode) return CE.bool
    with
      Import        => True,
      Convention    => C,
@@ -366,7 +366,7 @@ package SDL.Raw.Surface is
 
    function Set_Surface_Clip_Rect
      (Surface : in Surface_Access;
-      Rect : access constant SDL.Raw.Rect.Rect) return CE.bool
+      Rect_Value : access constant SDL.Raw.Rect.Rect) return CE.bool
    with
      Import        => True,
      Convention    => C,
@@ -374,7 +374,7 @@ package SDL.Raw.Surface is
 
    function Get_Surface_Clip_Rect
      (Surface : in Surface_Access;
-      Rect : access SDL.Raw.Rect.Rect) return CE.bool
+      Rect_Value : access SDL.Raw.Rect.Rect) return CE.bool
    with
      Import        => True,
      Convention    => C,
@@ -407,7 +407,7 @@ package SDL.Raw.Surface is
      (Surface : in Surface_Access;
       Width : in C.int;
       Height : in C.int;
-      Scale_Mode : in Scale_Mode) return Surface_Access
+      Scale_Mode_Value : in Scale_Mode) return Surface_Access
    with
      Import        => True,
      Convention    => C,
@@ -424,8 +424,8 @@ package SDL.Raw.Surface is
    function Convert_Surface_And_Colorspace
      (Surface : in Surface_Access;
       Format : in SDL.Raw.Pixels.Pixel_Format;
-      Palette : access SDL.Raw.Pixels.Palette;
-      Colorspace : in SDL.Raw.Pixels.Colorspace;
+      Palette_Value : access SDL.Raw.Pixels.Palette;
+      Colorspace_Value : in SDL.Raw.Pixels.Colorspace;
       Props : in SDL.Raw.Properties.ID) return Surface_Access
    with
      Import        => True,
@@ -500,7 +500,7 @@ package SDL.Raw.Surface is
 
    function Fill_Surface_Rect
      (Dst : in Surface_Access;
-      Rect : access constant SDL.Raw.Rect.Rect;
+      Rect_Value : access constant SDL.Raw.Rect.Rect;
       Color : in Interfaces.Unsigned_32) return CE.bool
    with
      Import        => True,
@@ -542,7 +542,7 @@ package SDL.Raw.Surface is
       Srcrect : access constant SDL.Raw.Rect.Rect;
       Dst : in Surface_Access;
       Dstrect : access constant SDL.Raw.Rect.Rect;
-      Scale_Mode : in Scale_Mode) return CE.bool
+      Scale_Mode_Value : in Scale_Mode) return CE.bool
    with
      Import        => True,
      Convention    => C,
@@ -553,7 +553,7 @@ package SDL.Raw.Surface is
       Srcrect : access constant SDL.Raw.Rect.Rect;
       Dst : in Surface_Access;
       Dstrect : access constant SDL.Raw.Rect.Rect;
-      Scale_Mode : in Scale_Mode) return CE.bool
+      Scale_Mode_Value : in Scale_Mode) return CE.bool
    with
      Import        => True,
      Convention    => C,
@@ -564,7 +564,7 @@ package SDL.Raw.Surface is
       Srcrect : access constant SDL.Raw.Rect.Rect;
       Dst : in Surface_Access;
       Dstrect : access constant SDL.Raw.Rect.Rect;
-      Scale_Mode : in Scale_Mode) return CE.bool
+      Scale_Mode_Value : in Scale_Mode) return CE.bool
    with
      Import        => True,
      Convention    => C,
@@ -584,7 +584,7 @@ package SDL.Raw.Surface is
      (Src : in Surface_Access;
       Srcrect : access constant SDL.Raw.Rect.Rect;
       Scale : in C.C_float;
-      Scale_Mode : in Scale_Mode;
+      Scale_Mode_Value : in Scale_Mode;
       Dst : in Surface_Access;
       Dstrect : access constant SDL.Raw.Rect.Rect) return CE.bool
    with
@@ -600,7 +600,7 @@ package SDL.Raw.Surface is
       Top_Height : in C.int;
       Bottom_Height : in C.int;
       Scale : in C.C_float;
-      Scale_Mode : in Scale_Mode;
+      Scale_Mode_Value : in Scale_Mode;
       Dst : in Surface_Access;
       Dstrect : access constant SDL.Raw.Rect.Rect) return CE.bool
    with

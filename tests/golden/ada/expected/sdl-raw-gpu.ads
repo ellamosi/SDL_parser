@@ -1129,7 +1129,7 @@ package SDL.Raw.GPU is
       Destination : GPU_Blit_Region;
       Load_Op : GPU_Load_Op;
       Clear_Color : SDL.Raw.Pixels.F_Color;
-      Flip_Mode : SDL.Raw.Surface.Flip_Mode;
+      Flip_Mode_Value : SDL.Raw.Surface.Flip_Mode;
       Filter : GPU_Filter;
       Cycle : CE.bool;
       Padding_1 : Interfaces.Unsigned_8;

@@ -288,6 +288,70 @@ class AdaScaffoldTests(unittest.TestCase):
         self.assertIn("Scalemode_Linear => 1,", stub)
         self.assertIn("Scalemode_Pixelart => 2);", stub)
 
+    def test_render_package_stub_avoids_param_names_that_match_type_names(self):
+        stub = _render_package_stub(
+            "SDL.Raw.Video",
+            [
+                _symbol(
+                    c_name="SDL_DisplayID",
+                    kind="alias",
+                    header="SDL3/SDL_video.h",
+                    type_=NormalizedType(raw="Uint32", base="Uint32"),
+                ),
+                _symbol(
+                    c_name="SDL_GetDisplayName",
+                    kind="function",
+                    header="SDL3/SDL_video.h",
+                    type_=NormalizedType(
+                        raw="const char*",
+                        base="char",
+                        const=True,
+                        pointer_depth=1,
+                    ),
+                    params=[
+                        IRParam(
+                            c_name="displayID",
+                            type=NormalizedType(
+                                raw="SDL_DisplayID",
+                                base="SDL_DisplayID",
+                            ),
+                        ),
+                    ],
+                ),
+            ],
+        )
+
+        self.assertIn("(Display_Id_Value : in Display_Id)", stub)
+
+    def test_render_package_stub_avoids_member_names_that_match_type_names(self):
+        stub = _render_package_stub(
+            "SDL.Raw.Video",
+            [
+                _symbol(
+                    c_name="SDL_DisplayID",
+                    kind="alias",
+                    header="SDL3/SDL_video.h",
+                    type_=NormalizedType(raw="Uint32", base="Uint32"),
+                ),
+                _symbol(
+                    c_name="SDL_DisplayModeData",
+                    kind="struct",
+                    header="SDL3/SDL_video.h",
+                    members=[
+                        IRMember(
+                            c_name="displayID",
+                            type=NormalizedType(
+                                raw="SDL_DisplayID",
+                                base="SDL_DisplayID",
+                            ),
+                        ),
+                    ],
+                ),
+            ],
+        )
+
+        self.assertIn("Display_Id_Value : Display_Id;", stub)
+
     def test_render_package_stub_resolves_enum_literals_and_c_numeric_syntax(self):
         stub = _render_package_stub(
             "SDL.Raw.Test",
