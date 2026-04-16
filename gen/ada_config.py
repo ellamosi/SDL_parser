@@ -96,6 +96,7 @@ ADA_CONFIG = {
         "SDL_mutex.h": "SDL.Raw.Mutex",
         "SDL_process.h": "SDL.Raw.Process",
         "SDL_properties.h": "SDL.Raw.Properties",
+        "SDL_render.h": "SDL.Raw.Render",
         "SDL_storage.h": "SDL.Raw.Storage",
         "SDL_surface.h": "SDL.Raw.Surface",
         "SDL_system.h": "SDL.Raw.System",
@@ -116,11 +117,9 @@ ADA_CONFIG = {
     },
     "deferred_headers": {
         "SDL_gpu.h",
-        "SDL_render.h",
     },
     "deferred_header_classifications": {
         "SDL_gpu.h": "gpu_deferred",
-        "SDL_render.h": "support_heavy",
     },
     "opaque_pointer_reuse": {
         "SDL_IOStream": "SDL.C_Pointers.IO_Stream_Pointer",

@@ -310,11 +310,14 @@ Current status:
 - `SDL_video.h` is now targeted as `SDL.Raw.Video` instead of remaining in the
   deferred-header manifest, which makes it the third support-heavy family to
   move into real Ada package generation
+- `SDL_render.h` is now targeted as `SDL.Raw.Render` instead of remaining in
+  the deferred-header manifest, which makes it the fourth support-heavy
+  family to move into real Ada package generation
 - support-heavy promotion exposed and fixed a generator bug in enum
   representation rendering: C-style integer literals, same-enum references,
   and simple `|` expressions are now reduced to Ada-static integer values
 - the remaining deferred headers are now machine-classified in the manifest:
-  `SDL_render.h` as support-heavy, and `SDL_gpu.h` as GPU-deferred
+  `SDL_gpu.h` as GPU-deferred
 - initial migration decision: yes, migrate more of `sdl3ada`'s direct imports
   into generated `SDL.Raw.*`, but only header family by header family after
   that family is generated and golden-covered
