@@ -102,6 +102,7 @@ ADA_CONFIG = {
         "SDL_thread.h": "SDL.Raw.Thread",
         "SDL_time.h": "SDL.Raw.Time",
         "SDL_utf8.h": "SDL.Raw.UTF_8",
+        "SDL_video.h": "SDL.Raw.Video",
     },
     "support_headers": {
         "SDL_begin_code.h",
@@ -116,12 +117,10 @@ ADA_CONFIG = {
     "deferred_headers": {
         "SDL_gpu.h",
         "SDL_render.h",
-        "SDL_video.h",
     },
     "deferred_header_classifications": {
         "SDL_gpu.h": "gpu_deferred",
         "SDL_render.h": "support_heavy",
-        "SDL_video.h": "support_heavy",
     },
     "opaque_pointer_reuse": {
         "SDL_IOStream": "SDL.C_Pointers.IO_Stream_Pointer",
