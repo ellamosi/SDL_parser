@@ -350,6 +350,10 @@ Current status:
   for `Pixel_Format` and `Colorspace`; the next fresh overlay build exposed a
   new `SDL.Raw.Touch` sentinel-constant range issue after `Pixels` stopped
   failing first
+- follow-up touch symbol templates now render `SDL_TOUCH_MOUSEID` and
+  `SDL_MOUSE_TOUCHID` with unsigned-safe sentinel constants, and the latest
+  fresh overlay build narrows the remaining hard failures to `SDL.Raw.IOStream`
+  compatibility plus its unresolved `Va_List`
 - there are no deferred headers left in the manifest; if GPU promotion turns
   up generator limits, they now need to be tracked as concrete blockers
 - initial migration decision: yes, migrate more of `sdl3ada`'s direct imports
@@ -556,10 +560,9 @@ Initial default rules:
   exposes an unresolved `Va_List`, and handwritten `sdl-rwops.ads` expects
   older raw names like `Status`, `Stream_Access`, and `Create_Interface`
   that the generated package does not yet provide.
-- `SDL.Raw.Touch` still emits `SDL_TOUCH_MOUSEID` and `SDL_MOUSE_TOUCHID` as
-  conversions from `-1` into unsigned ID subtypes, which Ada rejects as
-  out-of-range static expressions. Those sentinel constants need a curated
-  unsigned-safe rendering.
+- `SDL.Raw.Pixels` still emits comment formatting that triggers `-gnatyc`
+  style warnings in `sdl3ada`, but those warnings no longer stop the overlay
+  build once the enum-shape issue is fixed.
 
 ## Immediate Next Actions
 
@@ -577,4 +580,6 @@ Initial default rules:
 - [ ] decide whether `sdl-rwops.ads` should adapt to generated `SDL.Raw.IOStream`
   names or whether the generator should emit compatibility aliases
 - [x] align generated atomic raw names with the existing `sdl-atomics.*` layer
-- [ ] render `SDL.Raw.Touch` sentinel IDs with unsigned-safe constants
+- [x] render `SDL.Raw.Touch` sentinel IDs with unsigned-safe constants
+- [ ] decide whether to normalize unhandled-comment formatting for `-gnatyc`
+  cleanliness once `IOStream` is no longer blocking the overlay build

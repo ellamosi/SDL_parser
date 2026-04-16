@@ -868,6 +868,47 @@ class AdaScaffoldTests(unittest.TestCase):
             stub,
         )
 
+    def test_render_package_stub_emits_unsigned_touch_sentinel_constants(self):
+        stub = _render_package_stub(
+            "SDL.Raw.Touch",
+            [
+                _symbol(
+                    c_name="SDL_TouchID",
+                    kind="alias",
+                    header="SDL3/SDL_touch.h",
+                    type_=NormalizedType(raw="Uint64", base="Uint64"),
+                ),
+                _symbol(
+                    c_name="SDL_FingerID",
+                    kind="alias",
+                    header="SDL3/SDL_touch.h",
+                    type_=NormalizedType(raw="Uint64", base="Uint64"),
+                ),
+                _symbol(
+                    c_name="SDL_TOUCH_MOUSEID",
+                    kind="const",
+                    header="SDL3/SDL_touch.h",
+                    value="((SDL_MouseID)-1)",
+                ),
+                _symbol(
+                    c_name="SDL_MOUSE_TOUCHID",
+                    kind="const",
+                    header="SDL3/SDL_touch.h",
+                    value="((SDL_TouchID)-1)",
+                ),
+            ],
+        )
+
+        self.assertIn("with SDL.Raw.Mouse;", stub)
+        self.assertIn(
+            "Touch_Mouseid : constant SDL.Raw.Mouse.Mouse_Id := SDL.Raw.Mouse.Mouse_Id'Last;",
+            stub,
+        )
+        self.assertIn(
+            "Mouse_Touchid : constant Touch_Id := Touch_Id'Last;",
+            stub,
+        )
+
     def test_render_package_stub_sanitizes_reserved_member_and_param_identifiers(self):
         stub = _render_package_stub(
             "SDL.Raw.Haptic",

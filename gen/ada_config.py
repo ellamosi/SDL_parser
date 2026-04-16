@@ -607,6 +607,12 @@ ADA_CONFIG = {
             "subtype Numbers is Interfaces.Integer_64;",
             "subtype Floats is C.C_float;",
         ],
+        "SDL_TOUCH_MOUSEID": [
+            "{name} : constant SDL.Raw.Mouse.Mouse_Id := SDL.Raw.Mouse.Mouse_Id'Last;",
+        ],
+        "SDL_MOUSE_TOUCHID": [
+            "{name} : constant Touch_Id := Touch_Id'Last;",
+        ],
     },
     "support_symbol_classifications": {
         "SDL_malloc": "memory_allocator",
@@ -667,6 +673,7 @@ ADA_CONFIG = {
         "SDL.Raw.Assert": ["Interfaces.C.Strings"],
         "SDL.Raw.Main": ["Interfaces"],
         "SDL.Raw.Locale": ["Interfaces.C.Pointers", "Interfaces.C.Strings"],
+        "SDL.Raw.Touch": ["SDL.Raw.Mouse"],
     },
     "package_renames": {
         "SDL.Raw.Assert": [
