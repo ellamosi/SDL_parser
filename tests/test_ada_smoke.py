@@ -289,9 +289,7 @@ class AdaSmokeTests(unittest.TestCase):
 
         self.assertEqual(sorted(deferred_headers), sorted(classifications))
 
-        expected = {
-            "SDL_gpu.h": "gpu_deferred",
-        }
+        expected = {}
         self.assertEqual(expected, {header: data["classification"] for header, data in classifications.items()})
 
         for header, data in classifications.items():
@@ -388,6 +386,21 @@ class AdaSmokeTests(unittest.TestCase):
 
         render_path = ACTUAL_DIR / "sdl-raw-render.ads"
         self.assertTrue(render_path.exists(), msg="Expected generated SDL.Raw.Render spec")
+
+    def test_gpu_header_now_generates_as_a_real_raw_package(self):
+        manifest = json.loads(MANIFEST_PATH.read_text())
+        self.assertIn("SDL.Raw.GPU", manifest["packages"])
+        self.assertNotIn("SDL_gpu.h", manifest["deferred_headers"])
+
+        gpu_symbols = {
+            symbol["c_name"] for symbol in manifest["packages"]["SDL.Raw.GPU"]
+        }
+        self.assertTrue(
+            {"SDL_GPUDevice", "SDL_GPUBuffer", "SDL_CreateGPUDevice", "SDL_SubmitGPUCommandBuffer"} <= gpu_symbols
+        )
+
+        gpu_path = ACTUAL_DIR / "sdl-raw-gpu.ads"
+        self.assertTrue(gpu_path.exists(), msg="Expected generated SDL.Raw.GPU spec")
 
     def test_generated_specs_have_no_duplicate_top_level_declarations(self):
         for package_name, path in sorted(_load_generated_packages().items()):

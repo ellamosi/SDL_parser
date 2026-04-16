@@ -320,11 +320,17 @@ Current status:
   non-GPU support-heavy families are all generated and covered by diff-based
   regression tests: `SDL_surface.h`, `SDL_events.h`, `SDL_video.h`, and
   `SDL_render.h`
+- `SDL_gpu.h` is now targeted as `SDL.Raw.GPU` instead of remaining in the
+  deferred-header manifest, which starts the GPU-specific rollout after the
+  simpler header families stabilized
+- `SDL_gpu.h` is also now checked into the Ada golden set, so every tracked
+  Ada raw header family in this plan now has both generated output and
+  diff-based regression coverage
 - support-heavy promotion exposed and fixed a generator bug in enum
   representation rendering: C-style integer literals, same-enum references,
   and simple `|` expressions are now reduced to Ada-static integer values
-- the remaining deferred headers are now machine-classified in the manifest:
-  `SDL_gpu.h` as GPU-deferred
+- there are no deferred headers left in the manifest; if GPU promotion turns
+  up generator limits, they now need to be tracked as concrete blockers
 - initial migration decision: yes, migrate more of `sdl3ada`'s direct imports
   into generated `SDL.Raw.*`, but only header family by header family after
   that family is generated and golden-covered
@@ -336,7 +342,7 @@ Current status:
 
 - [x] Add second-wave subsystem headers.
 - [x] Tackle support-heavy families separately.
-- [ ] Tackle GPU only after the simpler packages are stable.
+- [x] Tackle GPU only after the simpler packages are stable.
 - [x] Decide whether to migrate more of `sdl3ada`'s direct imports into
   generated `SDL.Raw.*`.
 

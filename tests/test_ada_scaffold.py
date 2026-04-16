@@ -69,7 +69,7 @@ class AdaConfigTests(unittest.TestCase):
 
     def test_header_classification_separates_support_and_deferred_work(self):
         self.assertTrue(is_support_header("SDL_stdinc.h"))
-        self.assertTrue(is_deferred_header("SDL_gpu.h"))
+        self.assertFalse(is_deferred_header("SDL_gpu.h"))
         self.assertFalse(is_support_header("SDL_assert.h"))
         self.assertFalse(is_deferred_header("SDL_assert.h"))
 
@@ -81,7 +81,7 @@ class AdaConfigTests(unittest.TestCase):
 
 
 class AdaScaffoldTests(unittest.TestCase):
-    def test_group_symbols_uses_origin_headers_and_skips_non_mvp_families(self):
+    def test_group_symbols_uses_origin_headers_and_skips_support_headers(self):
         grouped = _group_symbols(
             [
                 _symbol(
@@ -102,7 +102,11 @@ class AdaScaffoldTests(unittest.TestCase):
             ]
         )
 
-        self.assertEqual(sorted(grouped.keys()), ["SDL.Raw.Main"])
+        self.assertEqual(sorted(grouped.keys()), ["SDL.Raw.GPU", "SDL.Raw.Main"])
+        self.assertEqual(
+            [symbol.c_name for symbol in grouped["SDL.Raw.GPU"]],
+            ["SDL_CreateGPUDevice"],
+        )
         self.assertEqual([symbol.c_name for symbol in grouped["SDL.Raw.Main"]], ["SDL_SetMainReady"])
 
     def test_render_package_stub_emits_real_opaque_declarations(self):
