@@ -15,6 +15,7 @@ GOLDEN_FILES = (
     "sdl-raw-filesystem.ads",
     "sdl-raw-locale.ads",
     "sdl-raw-main.ads",
+    "sdl-raw-mutex.ads",
     "sdl-raw-time.ads",
     "sdl-raw-properties.ads",
     "sdl-raw-process.ads",

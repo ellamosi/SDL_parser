@@ -295,6 +295,9 @@ Current status:
 - `SDL_thread.h` is now also checked into the Ada golden set, which adds the
   first callback-heavy threading package from the second-wave list to the
   diff-based regression corpus
+- `SDL_mutex.h` is now checked into the Ada golden set as the first
+  synchronization-family package from the second-wave list, extending
+  regression coverage for cross-package atomic/thread dependencies
 
 - [ ] Add second-wave subsystem headers.
 - [ ] Tackle support-heavy families separately.
