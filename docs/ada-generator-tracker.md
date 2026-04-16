@@ -133,8 +133,11 @@ Current status:
   config-driven `opaque_pointer_reuse` mapping to
   `SDL.C_Pointers.IO_Stream_Pointer`, with scaffold coverage for both return
   and parameter positions
+- C-to-Ada type classification now covers SDL stdinc integer aliases such as
+  `Uint8`, `Sint16`, and `Sint32`, so generated packages no longer leak those
+  support-header names into raw specs
 
-- [ ] Implement C-to-Ada type classification rules.
+- [x] Implement C-to-Ada type classification rules.
 - [x] Implement package-name derivation from header family names.
 - [x] Implement intra-package and inter-package dependency computation.
 - [x] Implement naming conversion from `SDL_FooBar` to Ada `Foo_Bar`.
@@ -235,6 +238,8 @@ Current status:
   reserved words as identifiers
 - smoke validation now also checks that generated packages do not leave unions
   on the explicit unhandled-comment path
+- smoke validation now also checks that generated packages do not leak
+  unresolved `SDL_stdinc.h` scalar aliases such as `Uint8` or `Sint16`
 - `ada-manifest.json` now carries package-level `with` metadata and raw-package
   dependency metadata, and that manifest data is checked against the generated
   specs

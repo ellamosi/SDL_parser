@@ -290,6 +290,56 @@ class AdaScaffoldTests(unittest.TestCase):
             stub,
         )
 
+    def test_render_package_stub_maps_sdl_stdinc_scalar_aliases(self):
+        stub = _render_package_stub(
+            "SDL.Raw.Haptic",
+            [
+                _symbol(
+                    c_name="SDL_HapticDirectionType",
+                    kind="alias",
+                    header="SDL3/SDL_haptic.h",
+                    type_=NormalizedType(raw="Uint8", base="Uint8"),
+                ),
+                _symbol(
+                    c_name="SDL_HapticDirection",
+                    kind="struct",
+                    header="SDL3/SDL_haptic.h",
+                    members=[
+                        IRMember(
+                            c_name="type",
+                            type=NormalizedType(raw="Uint8", base="Uint8"),
+                        ),
+                        IRMember(
+                            c_name="dir",
+                            type=NormalizedType(raw="Sint32", base="Sint32"),
+                        ),
+                    ],
+                ),
+                _symbol(
+                    c_name="SDL_SetHapticLevel",
+                    kind="function",
+                    header="SDL3/SDL_haptic.h",
+                    type_=NormalizedType(raw="bool", base="bool"),
+                    params=[
+                        IRParam(
+                            c_name="level",
+                            type=NormalizedType(raw="Sint16", base="Sint16"),
+                        ),
+                        IRParam(
+                            c_name="channels",
+                            type=NormalizedType(raw="Uint8", base="Uint8"),
+                        ),
+                    ],
+                ),
+            ],
+        )
+
+        self.assertIn("subtype Haptic_Direction_Type is Interfaces.Unsigned_8;", stub)
+        self.assertIn("Kind : Interfaces.Unsigned_8;", stub)
+        self.assertIn("Dir : Interfaces.Integer_32;", stub)
+        self.assertIn("(Level : in Interfaces.Integer_16;", stub)
+        self.assertIn("Channels : in Interfaces.Unsigned_8) return CE.bool", stub)
+
     def test_render_package_stub_emits_string_and_numeric_consts(self):
         stub = _render_package_stub(
             "SDL.Raw.Hints",

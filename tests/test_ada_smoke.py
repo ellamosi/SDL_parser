@@ -13,6 +13,9 @@ ACTUAL_DIR = ROOT / "out" / "ada" / "src"
 PACKAGE_RE = re.compile(r"^package (SDL\.Raw\.[A-Za-z0-9_]+) is$", re.MULTILINE)
 ALL_WITH_RE = re.compile(r"^with ([A-Za-z0-9_.]+);$", re.MULTILINE)
 WITH_RE = re.compile(r"^with (SDL\.Raw\.[A-Za-z0-9_]+);$", re.MULTILINE)
+UNRESOLVED_STDINC_ALIAS_RE = re.compile(
+    r"\b(?:Uint_8|Uint_16|Uint_32|Uint_64|Sint_8|Sint_16|Sint_32|Sint_64)\b"
+)
 ADA_RESERVED_WORDS = {
     "abort",
     "abs",
@@ -281,6 +284,14 @@ class AdaSmokeTests(unittest.TestCase):
                     "-- Unhandled: union ",
                     path.read_text(),
                     msg=f"{package_name} still contains an unrendered union",
+                )
+
+    def test_generated_specs_do_not_leave_stdinc_scalar_aliases_unmapped(self):
+        for package_name, path in sorted(_load_generated_packages().items()):
+            with self.subTest(package=package_name):
+                self.assertIsNone(
+                    UNRESOLVED_STDINC_ALIAS_RE.search(path.read_text()),
+                    msg=f"{package_name} still contains unresolved SDL_stdinc scalar aliases",
                 )
 
 
