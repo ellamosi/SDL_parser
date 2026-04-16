@@ -282,6 +282,26 @@ class AdaSmokeTests(unittest.TestCase):
             classifications["SDL_GetMemoryFunctions"]["classification"],
         )
 
+    def test_manifest_tracks_deferred_header_classifications(self):
+        manifest = json.loads(MANIFEST_PATH.read_text())
+        deferred_headers = manifest["deferred_headers"]
+        classifications = manifest["deferred_header_classifications"]
+
+        self.assertEqual(sorted(deferred_headers), sorted(classifications))
+
+        expected = {
+            "SDL_events.h": "support_heavy",
+            "SDL_gpu.h": "gpu_deferred",
+            "SDL_render.h": "support_heavy",
+            "SDL_video.h": "support_heavy",
+        }
+        self.assertEqual(expected, {header: data["classification"] for header, data in classifications.items()})
+
+        for header, data in classifications.items():
+            with self.subTest(header=header):
+                self.assertGreater(data["symbol_count"], 0)
+                self.assertEqual(data["symbol_count"], len(deferred_headers[header]))
+
     def test_generated_specs_do_not_reference_synthetic_stdinc_raw_package(self):
         for package_name, path in sorted(_load_generated_packages().items()):
             with self.subTest(package=package_name):

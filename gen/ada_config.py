@@ -118,6 +118,12 @@ ADA_CONFIG = {
         "SDL_render.h",
         "SDL_video.h",
     },
+    "deferred_header_classifications": {
+        "SDL_events.h": "support_heavy",
+        "SDL_gpu.h": "gpu_deferred",
+        "SDL_render.h": "support_heavy",
+        "SDL_video.h": "support_heavy",
+    },
     "opaque_pointer_reuse": {
         "SDL_IOStream": "SDL.C_Pointers.IO_Stream_Pointer",
     },

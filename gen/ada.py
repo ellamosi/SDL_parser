@@ -1331,6 +1331,15 @@ def _write_manifest(symbols: list[AdaSymbol]):
                 "classification": classification,
             }
 
+    configured_deferred_classes = ADA_CONFIG.get("deferred_header_classifications", {})
+    deferred_header_classifications = {
+        header: {
+            "classification": configured_deferred_classes.get(header, "deferred"),
+            "symbol_count": len(header_symbols),
+        }
+        for header, header_symbols in sorted(deferred_headers.items())
+    }
+
     manifest = {
         "packages": {
             package_name: [asdict(symbol) for symbol in package_symbols]
@@ -1353,6 +1362,7 @@ def _write_manifest(symbols: list[AdaSymbol]):
             header: [asdict(symbol) for symbol in header_symbols]
             for header, header_symbols in sorted(deferred_headers.items())
         },
+        "deferred_header_classifications": deferred_header_classifications,
         "unmapped_headers": {
             header: [asdict(symbol) for symbol in header_symbols]
             for header, header_symbols in sorted(unmapped_headers.items())
