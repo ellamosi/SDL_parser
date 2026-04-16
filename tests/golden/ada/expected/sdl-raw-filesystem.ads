@@ -61,7 +61,7 @@ package SDL.Raw.Filesystem is
       Folder_Count => 11);
 
    function Get_User_Folder
-     (Folder : in Folder) return CS.chars_ptr
+     (Folder_Value : in Folder) return CS.chars_ptr
    with
      Import        => True,
      Convention    => C,

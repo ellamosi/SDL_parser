@@ -259,8 +259,9 @@ Current status:
 - `ada-manifest.json` now carries package-level `with` metadata and raw-package
   dependency metadata, and that manifest data is checked against the generated
   specs
-- temp-copy overlay validation against sibling `sdl3ada` now succeeds for the
-  first-wave generated specs with `alr -n build`
+- temp-copy overlay validation against sibling `sdl3ada` is now a repeatable
+  direct-shell check with `alr -n build`; the current full-overlay failure set
+  is generator-shape and raw-compatibility work, not an environment blocker
 
 - [x] Add expected outputs for the first-wave headers.
 - [x] Add diff-based validation against checked-in golden files.
@@ -329,6 +330,77 @@ Current status:
 - support-heavy promotion exposed and fixed a generator bug in enum
   representation rendering: C-style integer literals, same-enum references,
   and simple `|` expressions are now reduced to Ada-static integer values
+- full-overlay validation against a temp copy of sibling `sdl3ada` was rerun
+  after the Ada identifier/type collision fix commit, which removed earlier
+  `Display_Id : Display_Id`-style build failures and left a narrower,
+  concrete blocker set in `Pixels`, `Video`, `IOStream`, and atomic support
+- raw spec generation now suffixes params and record members with `_Value`
+  when the emitted identifier would otherwise collide with the visible Ada
+  type name, and that behavior is covered by scaffold and golden tests
+- a follow-up `SDL_GLContextResetNotification` Ada-name override now avoids
+  the `Gl_Context_Reset_Notification` symbol clash in `SDL.Raw.Video`, and a
+  fresh temp-copy overlay build confirms that `Video` is no longer in the
+  remaining blocker list
+- a follow-up atomic override set now preserves `Atomic_U32`/`Get_Atomic_U32`
+  naming and uses `access constant` for raw getter parameters, and a fresh
+  temp-copy overlay build confirms that atomic support is no longer in the
+  remaining blocker list
+- a generator-level enum fallback now emits selected enums as integer subtypes
+  plus constants, which clears the unordered `SDL.Raw.Pixels` enum failures
+  for `Pixel_Format` and `Colorspace`; the next fresh overlay build exposed a
+  new `SDL.Raw.Touch` sentinel-constant range issue after `Pixels` stopped
+  failing first
+- follow-up touch symbol templates now render `SDL_TOUCH_MOUSEID` and
+  `SDL_MOUSE_TOUCHID` with unsigned-safe sentinel constants, and the latest
+  fresh overlay build narrows the remaining hard failures to `SDL.Raw.IOStream`
+  compatibility plus its unresolved `Va_List`
+- `RWops` direction is now decided: SDL2-style compatibility stays in the
+  thick layer, so `sdl-rwops.ads` should adapt to the generated
+  `SDL.Raw.IOStream` surface instead of forcing the thin layer to preserve the
+  older handwritten raw names
+- that decision removes generator pressure to preserve old names like
+  `Status`, `Stream_Access`, and `Windows_Handle_Property` purely for thick
+  compatibility, but it does not remove the remaining thin-layer `IOStream`
+  work: the generator still needs a curated Ada treatment for
+  `SDL_IOvprintf` / `va_list`
+- the Ada generator now emits access-to-subprogram callback typedefs for
+  anonymous function-pointer members in generated structs and unions, which
+  fixes the raw SDL 3 surface for `SDL_IOStreamInterface` and also covers
+  other callback-member records such as `SDL_VirtualJoystickDesc` and
+  `SDL_StorageInterface`
+- `va_list`-typed parameters now map through the support-type override path to
+  `System.Address`, which removes the unresolved `Va_List` leak from generated
+  raw packages including `SDL.Raw.IOStream`, `SDL.Raw.Error`, and
+  `SDL.Raw.Log`
+- generic unhandled-symbol comments now use `-gnatyc`-safe spacing, and a
+  fresh overlay build confirms that the old `SDL.Raw.Pixels` style warnings
+  are gone from the remaining failure set
+- a fresh temp-copy `sdl3ada` overlay build confirms that the old
+  `SDL.Raw.IOStream` callback-typedef and `IO_Stream_Interface` record-shape
+  failures are gone, and a follow-up fresh overlay build confirms that the
+  `Va_List` failure is gone too; the remaining `IOStream` issues are now the
+  planned `RWops` thick-layer adaptation only
+- that remaining thick-layer adaptation is now implemented in sibling
+  `sdl3ada` branch `sdl3-purer-rwops` commit `382c419`
+  (`Adapt RWops to generated IOStream raw surface`): `SDL.RWops` now keeps
+  the older compatibility names locally, `src/sdl-raw-iostream.ads` was
+  synced to the generated raw surface, and a direct `alr -n build` there now
+  succeeds
+- with that sibling change in place, the previously tracked `IOStream` /
+  `RWops` compatibility blocker is no longer active; the remaining work in
+  this plan is validation breadth and migration follow-through rather than a
+  known core SDL 3.4.4 raw-layer compile blocker
+- a fresh full temp-copy overlay rerun was then performed against the
+  `sdl3ada` branch that includes commit `382c419`; that rerun confirmed that
+  the old `RWops`, `IOStream`, `System`, `Misc`, and `Mutex` blocker set is
+  cleared, but it exposed the next raw-layer blocker cluster deeper in the
+  generated surface
+- the current first-wave failures after that rerun are:
+  `SDL.Raw.Events` enum ordering (`Event_Display_First`,
+  `Event_Window_First`), visibility-safe unsigned operator rendering in
+  `SDL.Raw.Audio`, `SDL.Raw.Joystick`, `SDL.Raw.Keycode`, and `SDL.Raw.Pen`,
+  plus `SDL.Raw.Pen` sentinel constants that still need the same kind of
+  unsigned-safe treatment already applied to `Touch`
 - there are no deferred headers left in the manifest; if GPU promotion turns
   up generator limits, they now need to be tracked as concrete blockers
 - initial migration decision: yes, migrate more of `sdl3ada`'s direct imports
@@ -464,21 +536,27 @@ These are the next step because they exercise:
 - callback-heavy interfaces
 - support-type reuse
 
-## Deferred Headers
+## Formerly Deferred Headers
 
-- `SDL_gpu.h`
-- `SDL_events.h`
-- `SDL_render.h`
-- `SDL_video.h`
 - `SDL_surface.h`
+- `SDL_events.h`
+- `SDL_video.h`
+- `SDL_render.h`
+- `SDL_gpu.h`
 
-These stay deferred until the generator is stable because they carry one or
-more of:
+These started out deferred because they carry one or more of:
 
 - large constant surfaces
 - many transitive dependencies
 - unions or layout-sensitive records
 - strong interaction with hand-written thick wrappers
+
+Current state:
+
+- all five now emit real `SDL.Raw.*` specs and are covered by checked-in
+  golden files
+- the remaining work is no longer header-family deferral, but specific
+  compatibility blockers called out below for full `sdl3ada` overlay builds
 
 ## Type Mapping Rules
 
@@ -498,24 +576,22 @@ Initial default rules:
 
 ## Validation Plan
 
-- initial unit coverage now exists for package mapping, name conversion, and
-  scaffold grouping
-- the generator has now been run successfully against the local SDL 3.4.4 core
-  checkout using `python3 sdl_parser.py gen.ada`
-- an initial handwritten golden corpus now exists for `Main`, `Time`,
-  `Properties`, and `Process`, validated through normalized diff tests
-- [ ] generator unit tests for name conversion and type mapping
-- [ ] golden diff tests for first-wave headers
+- initial unit coverage now exists for package mapping, name conversion,
+  scaffold grouping, support-type reuse, and Ada identifier collision handling
+- the generator runs successfully against the local SDL 3.4.4 core checkout
+  using `python sdl_parser.py gen.ada`
+- the checked-in handwritten golden corpus now spans every tracked raw header
+  family in this plan, validated through normalized diff tests
+- [x] generator unit tests for name conversion and type mapping
+- [x] golden diff tests for first-wave headers
 - [ ] compile generated first-wave packages in isolation where practical
-- [ ] compile generated output inside `sdl3ada`
+- [ ] compile generated output inside `sdl3ada` without compatibility overlays
 - [ ] inspect provenance records on selected declarations
 
 ## Open Questions
 
 - Should the Ada generator read one merged IR and regroup by original header,
   or should parsing move to one-header-at-a-time for Ada mode?
-- How much of the existing `sdl3ada` support layer should be treated as
-  reusable support output versus hand-maintained code?
 - Should unions be emitted immediately, or should some union-heavy families be
   blocked behind explicit allowlists?
 - Should function-like macros ever be emitted directly, or only through curated
@@ -524,11 +600,58 @@ Initial default rules:
 ## Current Blockers
 
 - No environment blocker is currently stopping Ada generation against the core
-  SDL 3.4.4 checkout.
-- The current blockers are generator-shape issues: first-wave golden baselines
-  are still incomplete beyond the initial subset, and several emitted
-  names/types still need Ada-specific overrides to match `sdl3ada`
-  conventions more closely.
+  SDL 3.4.4 checkout or `sdl3ada` integration validation.
+- The previous `RWops` compatibility blocker was resolved in sibling
+  `sdl3ada` commit `382c419`, and the follow-up full overlay rerun was
+  completed. The current raw-layer compile blockers for the core SDL 3.4.4
+  target are:
+  1. `SDL.Raw.Events` still emits enum declarations whose representation
+     values are not ordered in Ada source order, which currently stops
+     `sdl-raw-events.ads` at `Event_Display_First` and `Event_Window_First`.
+  2. `SDL.Raw.Audio`, `SDL.Raw.Joystick`, `SDL.Raw.Keycode`, and
+     `SDL.Raw.Pen` still emit unsigned-typed constant expressions that rely on
+     operators not directly visible in the generated package, which stops
+     those specs before the thicker wrappers compile.
+  3. `SDL.Raw.Pen` still emits typed sentinel constants that fall outside the
+     target raw ID subtype ranges, which is the same class of issue already
+     fixed earlier for `Touch`.
+
+## IOStream Boundary Decision
+
+Policy:
+
+- `SDL.Raw.IOStream` should stay thin and SDL3-shaped
+- `SDL.RWops` should carry SDL2-style compatibility in the thick layer
+- the Ada generator should not preserve old handwritten raw names solely for
+  `RWops`
+
+Expected to disappear once `RWops` is adapted:
+
+- references to old raw names such as `Status`, `Ready`, `Error`,
+  `End_Of_File`, `Not_Ready`, `Read_Only`, `Write_Only`
+- references to `Stream_Access`
+- references to older property constant names like
+  `Windows_Handle_Property`, `Stdio_File_Property`,
+  `File_Descriptor_Property`, `Android_AAsset_Property`,
+  `Memory_Pointer_Property`, `Memory_Size_Property`,
+  `Memory_Free_Function_Property`, `Dynamic_Memory_Property`, and
+  `Dynamic_Chunk_Size_Property`
+- any reliance on a thin-layer `Create_Interface` helper that exists only to
+  match the previous handwritten raw package
+
+Will remain thin-layer blockers after `RWops` is adapted:
+
+- no known `SDL.Raw.IOStream` thin-layer blockers remain after the callback
+  and `va_list` fixes; the next check is a fresh overlay build once `RWops`
+  is adapted
+
+Concrete split:
+
+- thick-layer adaptation belongs in `sdl3ada/src/sdl-rwops.ads` and
+  `sdl3ada/src/sdl-rwops.adb`
+- thin-layer shape fixes belong in `SDL_parser`'s Ada generator and tests
+- the thick-layer side is now implemented in sibling `sdl3ada` branch
+  `sdl3-purer-rwops` commit `382c419`
 
 ## Immediate Next Actions
 
@@ -537,6 +660,34 @@ Initial default rules:
 - [x] add Ada config skeleton with the first-wave header map
 - [x] scaffold `gen/ada.py` against the IR
 - [x] get `gen.ada` running against the local SDL 3.4.4 checkout
-- [ ] tighten first-wave naming/type overrides from generated-vs-handwritten diff
+- [x] rerun the full temp-copy `sdl3ada` overlay build after the Ada
+  identifier/type collision fix
 - [x] add the first golden expected outputs from the current `sdl3ada` raw layer
-- [ ] expand the golden subset to `Assert`, `AsyncIO`, and `Locale`
+- [x] expand the golden subset to `Assert`, `AsyncIO`, and `Locale`
+- [x] replace unordered `SDL.Raw.Pixels` enums with an Ada-safe emission shape
+- [x] resolve the `SDL.Raw.Video` GL reset-notification naming conflict
+- [x] decide that `sdl-rwops.ads` should adapt to generated `SDL.Raw.IOStream`
+  names instead of pushing legacy aliases into the thin layer
+- [x] adapt `sdl-rwops.ads` and `sdl-rwops.adb` to the generated
+  `SDL.Raw.IOStream` naming surface where the mismatch is only compatibility
+  naming
+- [x] teach the Ada generator to emit the `SDL_IOStreamInterface` callback
+  typedefs required by SDL 3
+- [x] teach the Ada generator to emit `IO_Stream_Interface` with
+  access-to-subprogram fields instead of scalar placeholder fields
+- [x] decide and implement a curated Ada treatment for `SDL_IOvprintf` /
+  `va_list`
+- [x] align generated atomic raw names with the existing `sdl-atomics.*` layer
+- [x] render `SDL.Raw.Touch` sentinel IDs with unsigned-safe constants
+- [x] decide whether to normalize unhandled-comment formatting for `-gnatyc`
+  cleanliness once `IOStream` is no longer blocking the overlay build
+- [x] rerun the full temp-copy `sdl3ada` overlay build against the branch that
+  includes `382c419` to confirm the next end-to-end parser output integration
+  state
+- [ ] fix Ada enum-emission policy for ordered raw compilation in
+  `SDL.Raw.Events`
+- [ ] make unsigned constant emission visibility-safe in `SDL.Raw.Audio`,
+  `SDL.Raw.Joystick`, `SDL.Raw.Keycode`, and `SDL.Raw.Pen`
+- [ ] render `SDL.Raw.Pen` sentinel IDs with unsigned-safe constants
+- [ ] rerun the full temp-copy `sdl3ada` overlay build after the `Events` /
+  unsigned-constant / `Pen` fixes

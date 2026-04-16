@@ -4,7 +4,6 @@ with Interfaces;
 with Interfaces.C;
 with Interfaces.C.Extensions;
 with Interfaces.C.Strings;
-with System;
 
 with SDL.Raw.Video;
 
@@ -20,27 +19,27 @@ package SDL.Raw.System is
      Convention => C;
 
    type Windows_Message_Hook is access function
-     (Userdata : in System.Address;
+     (Userdata : in Standard.System.Address;
       Msg : in Msg_Access) return CE.bool
    with Convention => C;
 
    procedure Set_Windows_Message_Hook
      (Callback : in Windows_Message_Hook;
-      Userdata : in System.Address)
+      Userdata : in Standard.System.Address)
    with
      Import        => True,
      Convention    => C,
      External_Name => "SDL_SetWindowsMessageHook";
 
    function Get_Direct_3_D_9_Adapter_Index
-     (Display_Id : in SDL.Raw.Video.Display_Id) return C.int
+     (Display_Id_Value : in SDL.Raw.Video.Display_Id) return C.int
    with
      Import        => True,
      Convention    => C,
      External_Name => "SDL_GetDirect3D9AdapterIndex";
 
    function Get_Dxgi_Output_Info
-     (Display_Id : in SDL.Raw.Video.Display_Id;
+     (Display_Id_Value : in SDL.Raw.Video.Display_Id;
       Adapter_Index : access C.int;
       Output_Index : access C.int) return CE.bool
    with
@@ -49,13 +48,13 @@ package SDL.Raw.System is
      External_Name => "SDL_GetDXGIOutputInfo";
 
    type X_11_Event_Hook is access function
-     (Userdata : in System.Address;
-      Xevent : in System.Address) return CE.bool
+     (Userdata : in Standard.System.Address;
+      Xevent : in Standard.System.Address) return CE.bool
    with Convention => C;
 
    procedure Set_X_11_Event_Hook
      (Callback : in X_11_Event_Hook;
-      Userdata : in System.Address)
+      Userdata : in Standard.System.Address)
    with
      Import        => True,
      Convention    => C,
@@ -79,14 +78,14 @@ package SDL.Raw.System is
      External_Name => "SDL_SetLinuxThreadPriorityAndPolicy";
 
    type I_Os_Animation_Callback is access procedure
-     (Userdata : in System.Address)
+     (Userdata : in Standard.System.Address)
    with Convention => C;
 
    function Seti_Os_Animation_Callback
      (Window : in SDL.Raw.Video.Window_Access;
       Interval : in C.int;
       Callback : in I_Os_Animation_Callback;
-      Callback_Param : in System.Address) return CE.bool
+      Callback_Param : in Standard.System.Address) return CE.bool
    with
      Import        => True,
      Convention    => C,
@@ -99,13 +98,13 @@ package SDL.Raw.System is
      Convention    => C,
      External_Name => "SDL_SetiOSEventPump";
 
-   function Get_Android_Jni_Env return System.Address
+   function Get_Android_Jni_Env return Standard.System.Address
    with
      Import        => True,
      Convention    => C,
      External_Name => "SDL_GetAndroidJNIEnv";
 
-   function Get_Android_Activity return System.Address
+   function Get_Android_Activity return Standard.System.Address
    with
      Import        => True,
      Convention    => C,
@@ -164,7 +163,7 @@ package SDL.Raw.System is
      External_Name => "SDL_GetAndroidCachePath";
 
    type Request_Android_Permission_Callback is access procedure
-     (Userdata : in System.Address;
+     (Userdata : in Standard.System.Address;
       Permission : in CS.chars_ptr;
       Granted : in CE.bool)
    with Convention => C;
@@ -172,7 +171,7 @@ package SDL.Raw.System is
    function Request_Android_Permission
      (Permission : in C.char_array;
       Cb : in Request_Android_Permission_Callback;
-      Userdata : in System.Address) return CE.bool
+      Userdata : in Standard.System.Address) return CE.bool
    with
      Import        => True,
      Convention    => C,

@@ -109,7 +109,7 @@ package SDL.Raw.Render is
      (Title : in C.char_array;
       Width : in C.int;
       Height : in C.int;
-      Window_Flags : in SDL.Raw.Video.Window_Flags;
+      Window_Flags_Value : in SDL.Raw.Video.Window_Flags;
       Window : in SDL.Raw.Video.Window_Access;
       Renderer : in Renderer_Access) return CE.bool
    with
@@ -450,7 +450,7 @@ package SDL.Raw.Render is
 
    function Set_Texture_Palette
      (Texture : in Texture_Access;
-      Palette : access SDL.Raw.Pixels.Palette) return CE.bool
+      Palette_Value : access SDL.Raw.Pixels.Palette) return CE.bool
    with
      Import        => True,
      Convention    => C,
@@ -537,7 +537,7 @@ package SDL.Raw.Render is
 
    function Set_Texture_Blend_Mode
      (Texture : in Texture_Access;
-      Blend_Mode : in SDL.Raw.Blendmode.Blend_Mode) return CE.bool
+      Blend_Mode_Value : in SDL.Raw.Blendmode.Blend_Mode) return CE.bool
    with
      Import        => True,
      Convention    => C,
@@ -545,7 +545,7 @@ package SDL.Raw.Render is
 
    function Get_Texture_Blend_Mode
      (Texture : in Texture_Access;
-      Blend_Mode : access SDL.Raw.Blendmode.Blend_Mode) return CE.bool
+      Blend_Mode_Value : access SDL.Raw.Blendmode.Blend_Mode) return CE.bool
    with
      Import        => True,
      Convention    => C,
@@ -553,7 +553,7 @@ package SDL.Raw.Render is
 
    function Set_Texture_Scale_Mode
      (Texture : in Texture_Access;
-      Scale_Mode : in SDL.Raw.Surface.Scale_Mode) return CE.bool
+      Scale_Mode_Value : in SDL.Raw.Surface.Scale_Mode) return CE.bool
    with
      Import        => True,
      Convention    => C,
@@ -561,7 +561,7 @@ package SDL.Raw.Render is
 
    function Get_Texture_Scale_Mode
      (Texture : in Texture_Access;
-      Scale_Mode : access SDL.Raw.Surface.Scale_Mode) return CE.bool
+      Scale_Mode_Value : access SDL.Raw.Surface.Scale_Mode) return CE.bool
    with
      Import        => True,
      Convention    => C,
@@ -569,7 +569,7 @@ package SDL.Raw.Render is
 
    function Update_Texture
      (Texture : in Texture_Access;
-      Rect : access constant SDL.Raw.Rect.Rect;
+      Rect_Value : access constant SDL.Raw.Rect.Rect;
       Pixels : in System.Address;
       Pitch : in C.int) return CE.bool
    with
@@ -579,7 +579,7 @@ package SDL.Raw.Render is
 
    function Update_Yuv_Texture
      (Texture : in Texture_Access;
-      Rect : access constant SDL.Raw.Rect.Rect;
+      Rect_Value : access constant SDL.Raw.Rect.Rect;
       Yplane : access constant Interfaces.Unsigned_8;
       Ypitch : in C.int;
       Uplane : access constant Interfaces.Unsigned_8;
@@ -593,7 +593,7 @@ package SDL.Raw.Render is
 
    function Update_Nv_Texture
      (Texture : in Texture_Access;
-      Rect : access constant SDL.Raw.Rect.Rect;
+      Rect_Value : access constant SDL.Raw.Rect.Rect;
       Yplane : access constant Interfaces.Unsigned_8;
       Ypitch : in C.int;
       U_Vplane : access constant Interfaces.Unsigned_8;
@@ -605,7 +605,7 @@ package SDL.Raw.Render is
 
    function Lock_Texture
      (Texture : in Texture_Access;
-      Rect : access constant SDL.Raw.Rect.Rect;
+      Rect_Value : access constant SDL.Raw.Rect.Rect;
       Pixels : access System.Address;
       Pitch : access C.int) return CE.bool
    with
@@ -615,7 +615,7 @@ package SDL.Raw.Render is
 
    function Lock_Texture_To_Surface
      (Texture : in Texture_Access;
-      Rect : access constant SDL.Raw.Rect.Rect;
+      Rect_Value : access constant SDL.Raw.Rect.Rect;
       Surface : in SDL.Raw.Surface.Surface_Access) return CE.bool
    with
      Import        => True,
@@ -696,7 +696,7 @@ package SDL.Raw.Render is
 
    function Convert_Event_To_Render_Coordinates
      (Renderer : in Renderer_Access;
-      Event : access SDL.Raw.Events.Event) return CE.bool
+      Event_Value : access SDL.Raw.Events.Event) return CE.bool
    with
      Import        => True,
      Convention    => C,
@@ -704,7 +704,7 @@ package SDL.Raw.Render is
 
    function Set_Render_Viewport
      (Renderer : in Renderer_Access;
-      Rect : access constant SDL.Raw.Rect.Rect) return CE.bool
+      Rect_Value : access constant SDL.Raw.Rect.Rect) return CE.bool
    with
      Import        => True,
      Convention    => C,
@@ -712,7 +712,7 @@ package SDL.Raw.Render is
 
    function Get_Render_Viewport
      (Renderer : in Renderer_Access;
-      Rect : access SDL.Raw.Rect.Rect) return CE.bool
+      Rect_Value : access SDL.Raw.Rect.Rect) return CE.bool
    with
      Import        => True,
      Convention    => C,
@@ -727,7 +727,7 @@ package SDL.Raw.Render is
 
    function Get_Render_Safe_Area
      (Renderer : in Renderer_Access;
-      Rect : access SDL.Raw.Rect.Rect) return CE.bool
+      Rect_Value : access SDL.Raw.Rect.Rect) return CE.bool
    with
      Import        => True,
      Convention    => C,
@@ -735,7 +735,7 @@ package SDL.Raw.Render is
 
    function Set_Render_Clip_Rect
      (Renderer : in Renderer_Access;
-      Rect : access constant SDL.Raw.Rect.Rect) return CE.bool
+      Rect_Value : access constant SDL.Raw.Rect.Rect) return CE.bool
    with
      Import        => True,
      Convention    => C,
@@ -743,7 +743,7 @@ package SDL.Raw.Render is
 
    function Get_Render_Clip_Rect
      (Renderer : in Renderer_Access;
-      Rect : access SDL.Raw.Rect.Rect) return CE.bool
+      Rect_Value : access SDL.Raw.Rect.Rect) return CE.bool
    with
      Import        => True,
      Convention    => C,
@@ -836,7 +836,7 @@ package SDL.Raw.Render is
 
    function Set_Render_Draw_Blend_Mode
      (Renderer : in Renderer_Access;
-      Blend_Mode : in SDL.Raw.Blendmode.Blend_Mode) return CE.bool
+      Blend_Mode_Value : in SDL.Raw.Blendmode.Blend_Mode) return CE.bool
    with
      Import        => True,
      Convention    => C,
@@ -844,7 +844,7 @@ package SDL.Raw.Render is
 
    function Get_Render_Draw_Blend_Mode
      (Renderer : in Renderer_Access;
-      Blend_Mode : access SDL.Raw.Blendmode.Blend_Mode) return CE.bool
+      Blend_Mode_Value : access SDL.Raw.Blendmode.Blend_Mode) return CE.bool
    with
      Import        => True,
      Convention    => C,
@@ -1056,7 +1056,7 @@ package SDL.Raw.Render is
 
    function Render_Read_Pixels
      (Renderer : in Renderer_Access;
-      Rect : access constant SDL.Raw.Rect.Rect) return SDL.Raw.Surface.Surface_Access
+      Rect_Value : access constant SDL.Raw.Rect.Rect) return SDL.Raw.Surface.Surface_Access
    with
      Import        => True,
      Convention    => C,
@@ -1158,7 +1158,7 @@ package SDL.Raw.Render is
 
    function Set_Default_Texture_Scale_Mode
      (Renderer : in Renderer_Access;
-      Scale_Mode : in SDL.Raw.Surface.Scale_Mode) return CE.bool
+      Scale_Mode_Value : in SDL.Raw.Surface.Scale_Mode) return CE.bool
    with
      Import        => True,
      Convention    => C,
@@ -1166,7 +1166,7 @@ package SDL.Raw.Render is
 
    function Get_Default_Texture_Scale_Mode
      (Renderer : in Renderer_Access;
-      Scale_Mode : access SDL.Raw.Surface.Scale_Mode) return CE.bool
+      Scale_Mode_Value : access SDL.Raw.Surface.Scale_Mode) return CE.bool
    with
      Import        => True,
      Convention    => C,

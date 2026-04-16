@@ -337,6 +337,10 @@ class _PackageRenderer:
         if not symbol.entries:
             return [self._comment_for_symbol(symbol, reason="Enum without entries")]
 
+        policy = self._enum_policy(symbol)
+        if policy == "integer_subtype_and_constants":
+            return self._render_enum_as_integer_subtype(symbol)
+
         name = self._symbol_name(symbol)
         self._use_type("C.int")
         lines = [f"   type {name} is", "     ("]
@@ -389,6 +393,48 @@ class _PackageRenderer:
 
             suffix = "," if index + 1 < len(symbol.entries) else ");"
             lines.append(f"      {literal_name} => {value}{suffix}")
+
+        return lines
+
+    def _render_enum_as_integer_subtype(self, symbol: AdaSymbol) -> list[str]:
+        if not symbol.entries:
+            return [self._comment_for_symbol(symbol, reason="Enum without entries")]
+
+        name = self._symbol_name(symbol)
+        target = self._enum_integer_target_type(symbol)
+        lines = [f"   subtype {name} is {target};", ""]
+        enum_values = ADA_CONFIG.get("enum_literal_names", {}).get(symbol.c_name, {})
+
+        resolved_entry_values: dict[str, int] = {}
+        next_implicit_value = 0
+        for index, entry in enumerate(symbol.entries):
+            literal_name = enum_values.get(entry.c_name, self._enum_literal_name(symbol, entry))
+            if entry.value is not None:
+                rendered = self._render_enum_integer_expression(
+                    entry.value,
+                    resolved_entry_values,
+                )
+                if rendered is None:
+                    value = entry.value
+                    parsed_value = self._parse_enum_integer(entry.value)
+                else:
+                    value, parsed_value = rendered
+
+                next_implicit_value = None if parsed_value is None else parsed_value + 1
+            else:
+                if next_implicit_value is None:
+                    value = str(index)
+                    parsed_value = index
+                    next_implicit_value = index + 1
+                else:
+                    value = str(next_implicit_value)
+                    parsed_value = next_implicit_value
+                    next_implicit_value += 1
+
+            if parsed_value is not None:
+                resolved_entry_values[entry.c_name] = parsed_value
+
+            lines.append(f"   {literal_name} : constant {name} := {value};")
 
         return lines
 
@@ -499,14 +545,17 @@ class _PackageRenderer:
                 "     Convention => C;",
             ]
 
-        lines = [f"   type {name} is record"]
+        callback_lines = self._render_member_callback_types(symbol)
+        lines = []
+        if callback_lines:
+            lines.extend(callback_lines)
+            lines.append("")
+
+        lines.append(f"   type {name} is record")
         for member in symbol.members:
             member_name = self._member_name(symbol, member.c_name)
-            member_override = self._member_type_override(symbol, member.c_name)
-            if member_override is not None:
-                member_type = self._use_type(member_override)
-            else:
-                member_type = self._map_type(symbol, member.type, context="field")
+            member_type = self._member_render_type(symbol, member)
+            member_name = self._avoid_type_name_collision(member_name, member_type)
             default_expr = self._member_default_override(symbol, member.c_name)
             if default_expr is None:
                 lines.append(f"      {member_name} : {member_type};")
@@ -521,6 +570,7 @@ class _PackageRenderer:
         if not symbol.members:
             return [self._comment_for_symbol(symbol, reason="Union without members")]
 
+        callback_lines = self._render_member_callback_types(symbol)
         variant_type = f"{name}_Variants"
         variant_name = "Variant"
         variant_literals = [
@@ -528,7 +578,12 @@ class _PackageRenderer:
             for member in symbol.members
         ]
 
-        lines = [f"   type {variant_type} is", "     ("]
+        lines = []
+        if callback_lines:
+            lines.extend(callback_lines)
+            lines.append("")
+
+        lines.extend([f"   type {variant_type} is", "     ("])
         for index, literal_name in enumerate(variant_literals):
             suffix = "," if index + 1 < len(variant_literals) else ");"
             lines.append(f"      {literal_name}{suffix}")
@@ -541,11 +596,8 @@ class _PackageRenderer:
 
         for literal_name, member in zip(variant_literals, symbol.members, strict=True):
             member_name = self._member_name(symbol, member.c_name)
-            member_override = self._member_type_override(symbol, member.c_name)
-            if member_override is not None:
-                member_type = self._use_type(member_override)
-            else:
-                member_type = self._map_type(symbol, member.type, context="field")
+            member_type = self._member_render_type(symbol, member)
+            member_name = self._avoid_type_name_collision(member_name, member_type)
             lines.append(f"         when {literal_name} =>")
             lines.append(f"            {member_name} : {member_type};")
 
@@ -674,7 +726,8 @@ class _PackageRenderer:
                 c_name=param.c_name,
                 param_type=param_type,
             )
-            rendered.append(f"{param_name} : {mode}{param_type};")
+            rendered_name = self._avoid_type_name_collision(param_name, param_type)
+            rendered.append(f"{rendered_name} : {mode}{param_type};")
 
         if rendered:
             rendered[-1] = rendered[-1][:-1]
@@ -723,6 +776,61 @@ class _PackageRenderer:
             .get(c_name, c_symbol_to_ada_identifier(c_name))
         )
 
+    def _member_callback_type_name(self, symbol: AdaSymbol, c_name: str) -> str:
+        return sanitize_ada_identifier(f"{self._member_name(symbol, c_name)}_Callback")
+
+    def _member_render_type(self, symbol: AdaSymbol, member: IRMember) -> str:
+        member_override = self._member_type_override(symbol, member.c_name)
+        if member_override is not None:
+            return self._use_type(member_override)
+
+        if member.type.function_pointer is not None:
+            return self._use_type(self._member_callback_type_name(symbol, member.c_name))
+
+        return self._map_type(symbol, member.type, context="field")
+
+    def _render_member_callback_types(self, symbol: AdaSymbol) -> list[str]:
+        lines = []
+        for member in symbol.members:
+            signature = member.type.function_pointer
+            if signature is None:
+                continue
+
+            callback_type_name = self._member_callback_type_name(symbol, member.c_name)
+            params = self._render_params(
+                symbol,
+                signature.params,
+                callback_mode=True,
+            )
+            return_type = self._map_type(symbol, signature.return_type, context="return")
+            kind = "procedure" if return_type == "void" else "function"
+            rendered = self._render_signature(
+                keyword=f"type {callback_type_name} is access {kind}",
+                params=params,
+                return_type=None if kind == "procedure" else return_type,
+            )
+            rendered.extend(["   with Convention => C;"])
+            lines.extend(
+                f"   {line}" if index == 0 else line
+                for index, line in enumerate(rendered)
+            )
+            lines.append("")
+
+        if lines:
+            lines.pop()
+
+        return lines
+
+    def _avoid_type_name_collision(self, name: str, type_name: str) -> str:
+        normalized_type_name = type_name.removeprefix("access constant ")
+        normalized_type_name = normalized_type_name.removeprefix("access all ")
+        normalized_type_name = normalized_type_name.removeprefix("access ")
+        simple_type_name = normalized_type_name.split(".")[-1]
+        if name.lower() == simple_type_name.lower():
+            return sanitize_ada_identifier(f"{name}_Value")
+
+        return name
+
     def _member_default_override(
         self,
         symbol: AdaSymbol,
@@ -751,6 +859,24 @@ class _PackageRenderer:
             return "enum_with_representation"
 
         return config.get("default", "integer_subtype_and_constants")
+
+    def _enum_policy(self, symbol: AdaSymbol) -> str:
+        config = ADA_CONFIG.get("enum_policy", {})
+        symbol_policies = config.get("symbol_policies", {})
+        if symbol.c_name in symbol_policies:
+            return symbol_policies[symbol.c_name]
+
+        if symbol.c_name in config.get("integer_subtype_allowlist", set()):
+            return "integer_subtype_and_constants"
+
+        return config.get("default", "enum_with_representation")
+
+    def _enum_integer_target_type(self, symbol: AdaSymbol) -> str:
+        target = ADA_CONFIG.get("enum_integer_type_overrides", {}).get(symbol.c_name)
+        if target is not None:
+            return self._use_type(target)
+
+        return self._use_type("C.int")
 
     def _const_value(
         self,
@@ -1228,8 +1354,11 @@ class _PackageRenderer:
         return self._use_type("System.Address")
 
     def _use_type(self, type_name: str) -> str:
+        if self.package_name == "SDL.Raw.System" and "System." in type_name:
+            type_name = type_name.replace("System.", "Standard.System.", 1)
+
         stripped = type_name
-        for prefix in ("access constant ", "access all ", "access "):
+        for prefix in ("aliased ", "access constant ", "access all ", "access "):
             if stripped.startswith(prefix):
                 stripped = stripped[len(prefix) :]
                 break
@@ -1302,7 +1431,7 @@ class _PackageRenderer:
             else "<unknown>"
         )
         return (
-            f"   -- {reason}: {symbol.kind} {self._symbol_name(symbol)}"
+            f"   --  {reason}: {symbol.kind} {self._symbol_name(symbol)}"
             f" => {symbol.c_name} ({origin})"
         )
 

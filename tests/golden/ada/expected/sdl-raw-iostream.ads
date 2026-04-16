@@ -50,14 +50,47 @@ package SDL.Raw.IOStream is
       IO_Seek_Cur => 1,
       IO_Seek_End => 2);
 
+   type Size_Callback is access function
+     (Userdata : in System.Address) return Interfaces.Integer_64
+   with Convention => C;
+
+   type Seek_Callback is access function
+     (Userdata : in System.Address;
+      Offset : in Interfaces.Integer_64;
+      Whence : in IO_Whence) return Interfaces.Integer_64
+   with Convention => C;
+
+   type Read_Callback is access function
+     (Userdata : in System.Address;
+      Ptr : in System.Address;
+      Size : in C.size_t;
+      Status : access IO_Status) return C.size_t
+   with Convention => C;
+
+   type Write_Callback is access function
+     (Userdata : in System.Address;
+      Ptr : in System.Address;
+      Size : in C.size_t;
+      Status : access IO_Status) return C.size_t
+   with Convention => C;
+
+   type Flush_Callback is access function
+     (Userdata : in System.Address;
+      Status : access IO_Status) return CE.bool
+   with Convention => C;
+
+   type Close_Callback is access function
+     (Userdata : in System.Address) return CE.bool
+   with Convention => C;
+
    type IO_Stream_Interface is record
       Version : Interfaces.Unsigned_32;
-      Size : Interfaces.Integer_64;
-      Seek : Interfaces.Integer_64;
-      Read : C.size_t;
-      Write : C.size_t;
-      Flush : CE.bool;
-      Close : CE.bool;
+      Size : Size_Callback;
+      Seek : Seek_Callback;
+      Read : Read_Callback;
+      Write : Write_Callback;
+      Flush : Flush_Callback;
+      Close : Close_Callback;
    end record with
      Convention => C;
 
@@ -194,7 +227,7 @@ package SDL.Raw.IOStream is
    function I_Ovprintf
      (Context : in SDL.C_Pointers.IO_Stream_Pointer;
       Fmt : in C.char_array;
-      Ap : in Va_List) return C.size_t
+      Ap : in System.Address) return C.size_t
    with
      Import        => True,
      Convention    => C,

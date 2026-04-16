@@ -14,47 +14,47 @@ package SDL.Raw.Mutex is
    package C renames Interfaces.C;
    package CE renames Interfaces.C.Extensions;
 
-   -- Unhandled: fn_macro Thread_Annotation_Attribute => SDL_THREAD_ANNOTATION_ATTRIBUTE__ (SDL3/SDL_mutex.h:65)
+   --  Unhandled: fn_macro Thread_Annotation_Attribute => SDL_THREAD_ANNOTATION_ATTRIBUTE__ (SDL3/SDL_mutex.h:65)
 
-   -- Unhandled: fn_macro Capability => SDL_CAPABILITY (SDL3/SDL_mutex.h:77)
+   --  Unhandled: fn_macro Capability => SDL_CAPABILITY (SDL3/SDL_mutex.h:77)
 
-   -- Unhandled: const Scoped_Capability => SDL_SCOPED_CAPABILITY (SDL3/SDL_mutex.h:87)
+   --  Unhandled: const Scoped_Capability => SDL_SCOPED_CAPABILITY (SDL3/SDL_mutex.h:87)
 
-   -- Unhandled: fn_macro Guarded_By => SDL_GUARDED_BY (SDL3/SDL_mutex.h:97)
+   --  Unhandled: fn_macro Guarded_By => SDL_GUARDED_BY (SDL3/SDL_mutex.h:97)
 
-   -- Unhandled: fn_macro Pt_Guarded_By => SDL_PT_GUARDED_BY (SDL3/SDL_mutex.h:107)
+   --  Unhandled: fn_macro Pt_Guarded_By => SDL_PT_GUARDED_BY (SDL3/SDL_mutex.h:107)
 
-   -- Unhandled: fn_macro Acquired_Before => SDL_ACQUIRED_BEFORE (SDL3/SDL_mutex.h:117)
+   --  Unhandled: fn_macro Acquired_Before => SDL_ACQUIRED_BEFORE (SDL3/SDL_mutex.h:117)
 
-   -- Unhandled: fn_macro Acquired_After => SDL_ACQUIRED_AFTER (SDL3/SDL_mutex.h:127)
+   --  Unhandled: fn_macro Acquired_After => SDL_ACQUIRED_AFTER (SDL3/SDL_mutex.h:127)
 
-   -- Unhandled: fn_macro Requires => SDL_REQUIRES (SDL3/SDL_mutex.h:137)
+   --  Unhandled: fn_macro Requires => SDL_REQUIRES (SDL3/SDL_mutex.h:137)
 
-   -- Unhandled: fn_macro Requires_Shared => SDL_REQUIRES_SHARED (SDL3/SDL_mutex.h:147)
+   --  Unhandled: fn_macro Requires_Shared => SDL_REQUIRES_SHARED (SDL3/SDL_mutex.h:147)
 
-   -- Unhandled: fn_macro Acquire => SDL_ACQUIRE (SDL3/SDL_mutex.h:157)
+   --  Unhandled: fn_macro Acquire => SDL_ACQUIRE (SDL3/SDL_mutex.h:157)
 
-   -- Unhandled: fn_macro Acquire_Shared => SDL_ACQUIRE_SHARED (SDL3/SDL_mutex.h:167)
+   --  Unhandled: fn_macro Acquire_Shared => SDL_ACQUIRE_SHARED (SDL3/SDL_mutex.h:167)
 
-   -- Unhandled: fn_macro Release => SDL_RELEASE (SDL3/SDL_mutex.h:177)
+   --  Unhandled: fn_macro Release => SDL_RELEASE (SDL3/SDL_mutex.h:177)
 
-   -- Unhandled: fn_macro Release_Shared => SDL_RELEASE_SHARED (SDL3/SDL_mutex.h:187)
+   --  Unhandled: fn_macro Release_Shared => SDL_RELEASE_SHARED (SDL3/SDL_mutex.h:187)
 
-   -- Unhandled: fn_macro Release_Generic => SDL_RELEASE_GENERIC (SDL3/SDL_mutex.h:197)
+   --  Unhandled: fn_macro Release_Generic => SDL_RELEASE_GENERIC (SDL3/SDL_mutex.h:197)
 
-   -- Unhandled: fn_macro Try_Acquire => SDL_TRY_ACQUIRE (SDL3/SDL_mutex.h:207)
+   --  Unhandled: fn_macro Try_Acquire => SDL_TRY_ACQUIRE (SDL3/SDL_mutex.h:207)
 
-   -- Unhandled: fn_macro Try_Acquire_Shared => SDL_TRY_ACQUIRE_SHARED (SDL3/SDL_mutex.h:217)
+   --  Unhandled: fn_macro Try_Acquire_Shared => SDL_TRY_ACQUIRE_SHARED (SDL3/SDL_mutex.h:217)
 
-   -- Unhandled: fn_macro Excludes => SDL_EXCLUDES (SDL3/SDL_mutex.h:227)
+   --  Unhandled: fn_macro Excludes => SDL_EXCLUDES (SDL3/SDL_mutex.h:227)
 
-   -- Unhandled: fn_macro Assert_Capability => SDL_ASSERT_CAPABILITY (SDL3/SDL_mutex.h:237)
+   --  Unhandled: fn_macro Assert_Capability => SDL_ASSERT_CAPABILITY (SDL3/SDL_mutex.h:237)
 
-   -- Unhandled: fn_macro Assert_Shared_Capability => SDL_ASSERT_SHARED_CAPABILITY (SDL3/SDL_mutex.h:247)
+   --  Unhandled: fn_macro Assert_Shared_Capability => SDL_ASSERT_SHARED_CAPABILITY (SDL3/SDL_mutex.h:247)
 
-   -- Unhandled: fn_macro Return_Capability => SDL_RETURN_CAPABILITY (SDL3/SDL_mutex.h:257)
+   --  Unhandled: fn_macro Return_Capability => SDL_RETURN_CAPABILITY (SDL3/SDL_mutex.h:257)
 
-   -- Unhandled: const No_Thread_Safety_Analysis => SDL_NO_THREAD_SAFETY_ANALYSIS (SDL3/SDL_mutex.h:267)
+   --  Unhandled: const No_Thread_Safety_Analysis => SDL_NO_THREAD_SAFETY_ANALYSIS (SDL3/SDL_mutex.h:267)
 
    type Mutex_Object is null record;
    type Mutex_Access is access all Mutex_Object with
@@ -94,53 +94,53 @@ package SDL.Raw.Mutex is
      Convention    => C,
      External_Name => "SDL_DestroyMutex";
 
-   type Rw_Lock_Object is null record;
-   type Rw_Lock_Access is access all Rw_Lock_Object with
+   type RW_Lock_Object is null record;
+   type RW_Lock_Access is access all RW_Lock_Object with
      Convention => C;
 
-   function Create_Rw_Lock return Rw_Lock_Access
+   function Create_RW_Lock return RW_Lock_Access
    with
      Import        => True,
      Convention    => C,
      External_Name => "SDL_CreateRWLock";
 
-   procedure Lock_Rw_Lock_For_Reading
-     (Rwlock : in Rw_Lock_Access)
+   procedure Lock_RW_Lock_For_Reading
+     (Rwlock : in RW_Lock_Access)
    with
      Import        => True,
      Convention    => C,
      External_Name => "SDL_LockRWLockForReading";
 
-   procedure Lock_Rw_Lock_For_Writing
-     (Rwlock : in Rw_Lock_Access)
+   procedure Lock_RW_Lock_For_Writing
+     (Rwlock : in RW_Lock_Access)
    with
      Import        => True,
      Convention    => C,
      External_Name => "SDL_LockRWLockForWriting";
 
-   function Try_Lock_Rw_Lock_For_Reading
-     (Rwlock : in Rw_Lock_Access) return CE.bool
+   function Try_Lock_RW_Lock_For_Reading
+     (Rwlock : in RW_Lock_Access) return CE.bool
    with
      Import        => True,
      Convention    => C,
      External_Name => "SDL_TryLockRWLockForReading";
 
-   function Try_Lock_Rw_Lock_For_Writing
-     (Rwlock : in Rw_Lock_Access) return CE.bool
+   function Try_Lock_RW_Lock_For_Writing
+     (Rwlock : in RW_Lock_Access) return CE.bool
    with
      Import        => True,
      Convention    => C,
      External_Name => "SDL_TryLockRWLockForWriting";
 
-   procedure Unlock_Rw_Lock
-     (Rwlock : in Rw_Lock_Access)
+   procedure Unlock_RW_Lock
+     (Rwlock : in RW_Lock_Access)
    with
      Import        => True,
      Convention    => C,
      External_Name => "SDL_UnlockRWLock";
 
-   procedure Destroy_Rw_Lock
-     (Rwlock : in Rw_Lock_Access)
+   procedure Destroy_RW_Lock
+     (Rwlock : in RW_Lock_Access)
    with
      Import        => True,
      Convention    => C,
@@ -266,7 +266,7 @@ package SDL.Raw.Mutex is
       Init_Status_Uninitializing => 3);
 
    type Init_State is record
-      Status : SDL.Raw.Atomic.Atomic_Int;
+      Status : aliased SDL.Raw.Atomic.Atomic_Int;
       Thread : SDL.Raw.Thread.Thread_Id;
       Reserved : System.Address;
    end record with

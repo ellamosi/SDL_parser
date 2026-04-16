@@ -1,7 +1,14 @@
 import unittest
 from unittest.mock import patch
 
-from ada_ir import AdaSymbol, IRMember, IRParam, IRValueEntry, NormalizedType
+from ada_ir import (
+    AdaSymbol,
+    FunctionSignature,
+    IRMember,
+    IRParam,
+    IRValueEntry,
+    NormalizedType,
+)
 from gen.ada import _group_symbols, _render_package_stub
 from gen.ada_config import (
     ADA_CONFIG,
@@ -62,6 +69,15 @@ class AdaConfigTests(unittest.TestCase):
         self.assertEqual(
             c_symbol_to_ada_identifier("SDL_IOStreamInterface"),
             "IO_Stream_Interface",
+        )
+        self.assertEqual(
+            c_symbol_to_ada_identifier("SDL_GLContextResetNotification"),
+            "Gl_Context_Reset_Notifications",
+        )
+        self.assertEqual(c_symbol_to_ada_identifier("SDL_AtomicU32"), "Atomic_U32")
+        self.assertEqual(
+            c_symbol_to_ada_identifier("SDL_GetAtomicU32"),
+            "Get_Atomic_U32",
         )
         self.assertEqual(c_symbol_to_ada_identifier("SDL_Delay"), "Wait_Delay")
         self.assertEqual(c_symbol_to_ada_identifier("type"), "Kind")
@@ -288,6 +304,112 @@ class AdaScaffoldTests(unittest.TestCase):
         self.assertIn("Scalemode_Linear => 1,", stub)
         self.assertIn("Scalemode_Pixelart => 2);", stub)
 
+    def test_render_package_stub_can_emit_selected_enums_as_integer_subtypes(self):
+        original_policy = dict(ADA_CONFIG["enum_policy"])
+        policy = dict(original_policy)
+        policy["integer_subtype_allowlist"] = set(
+            original_policy.get("integer_subtype_allowlist", set())
+        )
+        policy["integer_subtype_allowlist"].add("SDL_TestEnum")
+
+        original_types = dict(ADA_CONFIG.get("enum_integer_type_overrides", {}))
+        enum_types = dict(original_types)
+        enum_types["SDL_TestEnum"] = "Interfaces.Unsigned_32"
+
+        with patch.dict(
+            ADA_CONFIG,
+            {
+                "enum_policy": policy,
+                "enum_integer_type_overrides": enum_types,
+            },
+            clear=False,
+        ):
+            stub = _render_package_stub(
+                "SDL.Raw.Test",
+                [
+                    _symbol(
+                        c_name="SDL_TestEnum",
+                        kind="enum",
+                        header="SDL3/SDL_test.h",
+                        entries=[
+                            IRValueEntry(c_name="SDL_TEST_ALPHA", value="0x20u"),
+                            IRValueEntry(c_name="SDL_TEST_BETA", value="SDL_TEST_ALPHA"),
+                            IRValueEntry(c_name="SDL_TEST_GAMMA", value="0x10u"),
+                        ],
+                    ),
+                ],
+            )
+
+        self.assertIn("subtype Test_Enum is Interfaces.Unsigned_32;", stub)
+        self.assertIn("Alpha : constant Test_Enum := 16#20#;", stub)
+        self.assertIn("Beta : constant Test_Enum := 32;", stub)
+        self.assertIn("Gamma : constant Test_Enum := 16#10#;", stub)
+        self.assertNotIn("for Test_Enum use", stub)
+
+    def test_render_package_stub_avoids_param_names_that_match_type_names(self):
+        stub = _render_package_stub(
+            "SDL.Raw.Video",
+            [
+                _symbol(
+                    c_name="SDL_DisplayID",
+                    kind="alias",
+                    header="SDL3/SDL_video.h",
+                    type_=NormalizedType(raw="Uint32", base="Uint32"),
+                ),
+                _symbol(
+                    c_name="SDL_GetDisplayName",
+                    kind="function",
+                    header="SDL3/SDL_video.h",
+                    type_=NormalizedType(
+                        raw="const char*",
+                        base="char",
+                        const=True,
+                        pointer_depth=1,
+                    ),
+                    params=[
+                        IRParam(
+                            c_name="displayID",
+                            type=NormalizedType(
+                                raw="SDL_DisplayID",
+                                base="SDL_DisplayID",
+                            ),
+                        ),
+                    ],
+                ),
+            ],
+        )
+
+        self.assertIn("(Display_Id_Value : in Display_Id)", stub)
+
+    def test_render_package_stub_avoids_member_names_that_match_type_names(self):
+        stub = _render_package_stub(
+            "SDL.Raw.Video",
+            [
+                _symbol(
+                    c_name="SDL_DisplayID",
+                    kind="alias",
+                    header="SDL3/SDL_video.h",
+                    type_=NormalizedType(raw="Uint32", base="Uint32"),
+                ),
+                _symbol(
+                    c_name="SDL_DisplayModeData",
+                    kind="struct",
+                    header="SDL3/SDL_video.h",
+                    members=[
+                        IRMember(
+                            c_name="displayID",
+                            type=NormalizedType(
+                                raw="SDL_DisplayID",
+                                base="SDL_DisplayID",
+                            ),
+                        ),
+                    ],
+                ),
+            ],
+        )
+
+        self.assertIn("Display_Id_Value : Display_Id;", stub)
+
     def test_render_package_stub_resolves_enum_literals_and_c_numeric_syntax(self):
         stub = _render_package_stub(
             "SDL.Raw.Test",
@@ -311,6 +433,108 @@ class AdaScaffoldTests(unittest.TestCase):
         self.assertIn("Alpha => 16#10#,", stub)
         self.assertIn("Beta => 16,", stub)
         self.assertIn("Gamma => 17);", stub)
+
+    def test_render_package_stub_emits_callback_types_for_function_pointer_members(self):
+        stub = _render_package_stub(
+            "SDL.Raw.IOStream",
+            [
+                _symbol(
+                    c_name="SDL_IOStatus",
+                    kind="enum",
+                    header="SDL3/SDL_iostream.h",
+                    entries=[
+                        IRValueEntry(c_name="SDL_IO_STATUS_READY", value="0"),
+                    ],
+                ),
+                _symbol(
+                    c_name="SDL_IOStreamInterface",
+                    kind="struct",
+                    header="SDL3/SDL_iostream.h",
+                    members=[
+                        IRMember(
+                            c_name="size",
+                            type=NormalizedType(
+                                raw="Sint64 (*)(void *userdata)",
+                                base="Sint64",
+                                function_pointer=FunctionSignature(
+                                    return_type=NormalizedType(
+                                        raw="Sint64",
+                                        base="Sint64",
+                                    ),
+                                    params=[
+                                        IRParam(
+                                            c_name="userdata",
+                                            type=NormalizedType(
+                                                raw="void*",
+                                                base="void",
+                                                pointer_depth=1,
+                                            ),
+                                        ),
+                                    ],
+                                ),
+                            ),
+                        ),
+                        IRMember(
+                            c_name="read",
+                            type=NormalizedType(
+                                raw="size_t (*)(void *userdata, void *ptr, size_t size, SDL_IOStatus *status)",
+                                base="size_t",
+                                function_pointer=FunctionSignature(
+                                    return_type=NormalizedType(
+                                        raw="size_t",
+                                        base="size_t",
+                                    ),
+                                    params=[
+                                        IRParam(
+                                            c_name="userdata",
+                                            type=NormalizedType(
+                                                raw="void*",
+                                                base="void",
+                                                pointer_depth=1,
+                                            ),
+                                        ),
+                                        IRParam(
+                                            c_name="ptr",
+                                            type=NormalizedType(
+                                                raw="void*",
+                                                base="void",
+                                                pointer_depth=1,
+                                            ),
+                                        ),
+                                        IRParam(
+                                            c_name="size",
+                                            type=NormalizedType(
+                                                raw="size_t",
+                                                base="size_t",
+                                            ),
+                                        ),
+                                        IRParam(
+                                            c_name="status",
+                                            type=NormalizedType(
+                                                raw="SDL_IOStatus*",
+                                                base="SDL_IOStatus",
+                                                pointer_depth=1,
+                                            ),
+                                        ),
+                                    ],
+                                ),
+                            ),
+                        ),
+                    ],
+                ),
+            ],
+        )
+
+        self.assertIn(
+            "type Size_Callback is access function\n     (Userdata : in System.Address) return Interfaces.Integer_64",
+            stub,
+        )
+        self.assertIn(
+            "type Read_Callback is access function\n     (Userdata : in System.Address;\n      Ptr : in System.Address;\n      Size : in C.size_t;\n      Status : access IO_Status) return C.size_t",
+            stub,
+        )
+        self.assertIn("Size : Size_Callback;", stub)
+        self.assertIn("Read : Read_Callback;", stub)
 
     def test_render_package_stub_comments_unsupported_bitflag_expressions(self):
         stub = _render_package_stub(
@@ -363,7 +587,7 @@ class AdaScaffoldTests(unittest.TestCase):
             )
 
         self.assertIn(
-            "-- Enum bitflag policy requires derivable values (Button_Lmask):",
+            "--  Enum bitflag policy requires derivable values (Button_Lmask):",
             stub,
         )
 
@@ -538,7 +762,7 @@ class AdaScaffoldTests(unittest.TestCase):
         )
 
         self.assertNotIn("Cacheline_Size : constant", stub)
-        self.assertIn("-- Multiple const variants: const Cacheline_Size", stub)
+        self.assertIn("--  Multiple const variants: const Cacheline_Size", stub)
 
     def test_render_package_stub_reuses_shared_opaque_support_pointer(self):
         stub = _render_package_stub(
@@ -659,6 +883,264 @@ class AdaScaffoldTests(unittest.TestCase):
         )
         self.assertIn(
             "Name : in C.char_array) return System.Address",
+            stub,
+        )
+
+    def test_render_package_stub_maps_va_list_to_system_address(self):
+        stub = _render_package_stub(
+            "SDL.Raw.Error",
+            [
+                _symbol(
+                    c_name="SDL_SetErrorV",
+                    kind="function",
+                    header="SDL3/SDL_error.h",
+                    type_=NormalizedType(raw="bool", base="bool"),
+                    params=[
+                        IRParam(
+                            c_name="fmt",
+                            type=NormalizedType(
+                                raw="const char*",
+                                base="char",
+                                const=True,
+                                pointer_depth=1,
+                            ),
+                        ),
+                        IRParam(
+                            c_name="ap",
+                            type=NormalizedType(raw="va_list", base="va_list"),
+                        ),
+                    ],
+                ),
+            ],
+        )
+
+        self.assertIn("with System;", stub)
+        self.assertIn(
+            "Fmt : in C.char_array;\n      Ap : in System.Address) return CE.bool",
+            stub,
+        )
+        self.assertNotIn("Va_List", stub)
+
+    def test_render_package_stub_qualifies_system_support_types_inside_raw_system(self):
+        stub = _render_package_stub(
+            "SDL.Raw.System",
+            [
+                _symbol(
+                    c_name="SDL_GetAndroidJNIEnv",
+                    kind="function",
+                    header="SDL3/SDL_system.h",
+                    type_=NormalizedType(raw="void*", base="void", pointer_depth=1),
+                ),
+            ],
+        )
+
+        self.assertIn(
+            "function Get_Android_Jni_Env return Standard.System.Address",
+            stub,
+        )
+        self.assertNotIn("return System.Address", stub)
+
+    def test_render_package_stub_supports_aliased_member_type_overrides(self):
+        stub = _render_package_stub(
+            "SDL.Raw.Mutex",
+            [
+                _symbol(
+                    c_name="SDL_InitState",
+                    kind="struct",
+                    header="SDL3/SDL_mutex.h",
+                    members=[
+                        IRMember(
+                            c_name="status",
+                            type=NormalizedType(
+                                raw="SDL_AtomicInt",
+                                base="SDL_AtomicInt",
+                            ),
+                        ),
+                    ],
+                ),
+            ],
+        )
+
+        self.assertIn("with SDL.Raw.Atomic;", stub)
+        self.assertIn("Status : aliased SDL.Raw.Atomic.Atomic_Int;", stub)
+
+    def test_render_package_stub_preserves_misc_open_url_chars_ptr_surface(self):
+        stub = _render_package_stub(
+            "SDL.Raw.Misc",
+            [
+                _symbol(
+                    c_name="SDL_OpenURL",
+                    kind="function",
+                    header="SDL3/SDL_misc.h",
+                    type_=NormalizedType(raw="bool", base="bool"),
+                    params=[
+                        IRParam(
+                            c_name="url",
+                            type=NormalizedType(
+                                raw="const char*",
+                                base="char",
+                                const=True,
+                                pointer_depth=1,
+                            ),
+                        ),
+                    ],
+                ),
+            ],
+        )
+
+        self.assertIn("with Interfaces.C.Strings;", stub)
+        self.assertIn("package CS renames Interfaces.C.Strings;", stub)
+        self.assertIn(
+            "function Open_URL\n     (URL : in CS.chars_ptr) return CE.bool",
+            stub,
+        )
+
+    def test_render_package_stub_uses_gnatyc_safe_unhandled_comment_spacing(self):
+        stub = _render_package_stub(
+            "SDL.Raw.Pixels",
+            [
+                _symbol(
+                    c_name="SDL_DEFINE_PIXELFORMAT",
+                    kind="fn_macro",
+                    header="SDL3/SDL_pixels.h",
+                ),
+            ],
+        )
+
+        self.assertIn(
+            "--  Unhandled: fn_macro Define_Pixelformat => SDL_DEFINE_PIXELFORMAT",
+            stub,
+        )
+
+    def test_render_package_stub_overrides_atomic_u32_names_and_getter_access_modes(self):
+        stub = _render_package_stub(
+            "SDL.Raw.Atomic",
+            [
+                _symbol(
+                    c_name="SDL_AtomicInt",
+                    kind="struct",
+                    header="SDL3/SDL_atomic.h",
+                    members=[
+                        IRMember(
+                            c_name="value",
+                            type=NormalizedType(raw="int", base="int"),
+                        ),
+                    ],
+                ),
+                _symbol(
+                    c_name="SDL_GetAtomicInt",
+                    kind="function",
+                    header="SDL3/SDL_atomic.h",
+                    type_=NormalizedType(raw="int", base="int"),
+                    params=[
+                        IRParam(
+                            c_name="a",
+                            type=NormalizedType(
+                                raw="SDL_AtomicInt*",
+                                base="SDL_AtomicInt",
+                                pointer_depth=1,
+                            ),
+                        ),
+                    ],
+                ),
+                _symbol(
+                    c_name="SDL_AtomicU32",
+                    kind="struct",
+                    header="SDL3/SDL_atomic.h",
+                    members=[
+                        IRMember(
+                            c_name="value",
+                            type=NormalizedType(raw="Uint32", base="Uint32"),
+                        ),
+                    ],
+                ),
+                _symbol(
+                    c_name="SDL_GetAtomicU32",
+                    kind="function",
+                    header="SDL3/SDL_atomic.h",
+                    type_=NormalizedType(raw="Uint32", base="Uint32"),
+                    params=[
+                        IRParam(
+                            c_name="a",
+                            type=NormalizedType(
+                                raw="SDL_AtomicU32*",
+                                base="SDL_AtomicU32",
+                                pointer_depth=1,
+                            ),
+                        ),
+                    ],
+                ),
+                _symbol(
+                    c_name="SDL_GetAtomicPointer",
+                    kind="function",
+                    header="SDL3/SDL_atomic.h",
+                    type_=NormalizedType(raw="void*", base="void", pointer_depth=1),
+                    params=[
+                        IRParam(
+                            c_name="a",
+                            type=NormalizedType(
+                                raw="void**",
+                                base="void",
+                                pointer_depth=2,
+                            ),
+                        ),
+                    ],
+                ),
+            ],
+        )
+
+        self.assertIn("type Atomic_U32 is record", stub)
+        self.assertIn(
+            "function Get_Atomic_Int\n     (A : access constant Atomic_Int) return C.int",
+            stub,
+        )
+        self.assertIn(
+            "function Get_Atomic_U32\n     (A : access constant Atomic_U32) return Interfaces.Unsigned_32",
+            stub,
+        )
+        self.assertIn(
+            "function Get_Atomic_Pointer\n     (A : access constant System.Address) return System.Address",
+            stub,
+        )
+
+    def test_render_package_stub_emits_unsigned_touch_sentinel_constants(self):
+        stub = _render_package_stub(
+            "SDL.Raw.Touch",
+            [
+                _symbol(
+                    c_name="SDL_TouchID",
+                    kind="alias",
+                    header="SDL3/SDL_touch.h",
+                    type_=NormalizedType(raw="Uint64", base="Uint64"),
+                ),
+                _symbol(
+                    c_name="SDL_FingerID",
+                    kind="alias",
+                    header="SDL3/SDL_touch.h",
+                    type_=NormalizedType(raw="Uint64", base="Uint64"),
+                ),
+                _symbol(
+                    c_name="SDL_TOUCH_MOUSEID",
+                    kind="const",
+                    header="SDL3/SDL_touch.h",
+                    value="((SDL_MouseID)-1)",
+                ),
+                _symbol(
+                    c_name="SDL_MOUSE_TOUCHID",
+                    kind="const",
+                    header="SDL3/SDL_touch.h",
+                    value="((SDL_TouchID)-1)",
+                ),
+            ],
+        )
+
+        self.assertIn("with SDL.Raw.Mouse;", stub)
+        self.assertIn(
+            "Touch_Mouseid : constant SDL.Raw.Mouse.Mouse_Id := SDL.Raw.Mouse.Mouse_Id'Last;",
+            stub,
+        )
+        self.assertIn(
+            "Mouse_Touchid : constant Touch_Id := Touch_Id'Last;",
             stub,
         )
 
