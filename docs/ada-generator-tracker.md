@@ -372,6 +372,9 @@ Current status:
   `System.Address`, which removes the unresolved `Va_List` leak from generated
   raw packages including `SDL.Raw.IOStream`, `SDL.Raw.Error`, and
   `SDL.Raw.Log`
+- generic unhandled-symbol comments now use `-gnatyc`-safe spacing, and a
+  fresh overlay build confirms that the old `SDL.Raw.Pixels` style warnings
+  are gone from the remaining failure set
 - a fresh temp-copy `sdl3ada` overlay build confirms that the old
   `SDL.Raw.IOStream` callback-typedef and `IO_Stream_Interface` record-shape
   failures are gone, and a follow-up fresh overlay build confirms that the
@@ -581,9 +584,6 @@ Initial default rules:
   surface instead of the generated one. That is now tracked as thick-layer
   adaptation work, not as a reason to add legacy compatibility aliases to the
   thin layer.
-- `SDL.Raw.Pixels` still emits comment formatting that triggers `-gnatyc`
-  style warnings in `sdl3ada`, but those warnings no longer stop the overlay
-  build once the enum-shape issue is fixed.
 
 ## IOStream Boundary Decision
 
@@ -646,5 +646,5 @@ Concrete split:
   `va_list`
 - [x] align generated atomic raw names with the existing `sdl-atomics.*` layer
 - [x] render `SDL.Raw.Touch` sentinel IDs with unsigned-safe constants
-- [ ] decide whether to normalize unhandled-comment formatting for `-gnatyc`
+- [x] decide whether to normalize unhandled-comment formatting for `-gnatyc`
   cleanliness once `IOStream` is no longer blocking the overlay build

@@ -1428,7 +1428,7 @@ class _PackageRenderer:
             else "<unknown>"
         )
         return (
-            f"   -- {reason}: {symbol.kind} {self._symbol_name(symbol)}"
+            f"   --  {reason}: {symbol.kind} {self._symbol_name(symbol)}"
             f" => {symbol.c_name} ({origin})"
         )
 

@@ -40,7 +40,7 @@ def _normalize_ada_spec(text: str) -> str:
             continue
         if line.startswith("-- Source headers: ") or line.startswith("--  Source headers: "):
             continue
-        if "-- Unhandled:" in line:
+        if "-- Unhandled:" in line or "--  Unhandled:" in line:
             continue
 
         lines.append(line)

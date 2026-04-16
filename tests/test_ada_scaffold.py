@@ -587,7 +587,7 @@ class AdaScaffoldTests(unittest.TestCase):
             )
 
         self.assertIn(
-            "-- Enum bitflag policy requires derivable values (Button_Lmask):",
+            "--  Enum bitflag policy requires derivable values (Button_Lmask):",
             stub,
         )
 
@@ -762,7 +762,7 @@ class AdaScaffoldTests(unittest.TestCase):
         )
 
         self.assertNotIn("Cacheline_Size : constant", stub)
-        self.assertIn("-- Multiple const variants: const Cacheline_Size", stub)
+        self.assertIn("--  Multiple const variants: const Cacheline_Size", stub)
 
     def test_render_package_stub_reuses_shared_opaque_support_pointer(self):
         stub = _render_package_stub(
@@ -920,6 +920,23 @@ class AdaScaffoldTests(unittest.TestCase):
             stub,
         )
         self.assertNotIn("Va_List", stub)
+
+    def test_render_package_stub_uses_gnatyc_safe_unhandled_comment_spacing(self):
+        stub = _render_package_stub(
+            "SDL.Raw.Pixels",
+            [
+                _symbol(
+                    c_name="SDL_DEFINE_PIXELFORMAT",
+                    kind="fn_macro",
+                    header="SDL3/SDL_pixels.h",
+                ),
+            ],
+        )
+
+        self.assertIn(
+            "--  Unhandled: fn_macro Define_Pixelformat => SDL_DEFINE_PIXELFORMAT",
+            stub,
+        )
 
     def test_render_package_stub_overrides_atomic_u32_names_and_getter_access_modes(self):
         stub = _render_package_stub(
