@@ -310,6 +310,27 @@ class AdaSmokeTests(unittest.TestCase):
                     msg=f"{package_name} still references synthetic SDL.Raw.Stdinc support package",
                 )
 
+    def test_generated_specs_do_not_leave_c_enum_representation_syntax(self):
+        pattern = re.compile(r"=>\s*(?:0x|\(?SDL_[A-Z0-9_]+)")
+
+        for package_name, path in sorted(_load_generated_packages().items()):
+            with self.subTest(package=package_name):
+                bad_lines = []
+                for lineno, line in enumerate(path.read_text().splitlines(), start=1):
+                    stripped = line.strip()
+                    if stripped.startswith("--"):
+                        continue
+                    if "External_Name =>" in line:
+                        continue
+                    if pattern.search(line):
+                        bad_lines.append(f"{lineno}: {stripped}")
+
+                self.assertEqual(
+                    [],
+                    bad_lines,
+                    msg=f"{package_name} still contains C-style enum representation syntax: {bad_lines}",
+                )
+
     def test_surface_header_now_generates_as_a_real_raw_package(self):
         manifest = json.loads(MANIFEST_PATH.read_text())
         self.assertIn("SDL.Raw.Surface", manifest["packages"])

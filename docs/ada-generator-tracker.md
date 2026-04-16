@@ -304,6 +304,9 @@ Current status:
 - `SDL_events.h` now emits as `SDL.Raw.Events` instead of remaining in the
   deferred-header manifest, making it the second support-heavy family to move
   into real Ada package generation
+- support-heavy promotion exposed and fixed a generator bug in enum
+  representation rendering: C-style integer literals, same-enum references,
+  and simple `|` expressions are now reduced to Ada-static integer values
 - the remaining deferred headers are now machine-classified in the manifest:
   `SDL_render.h` and `SDL_video.h` as support-heavy, and `SDL_gpu.h` as
   GPU-deferred

@@ -61,7 +61,7 @@ package SDL.Raw.Surface is
       Flip_None => 0,
       Flip_Horizontal => 1,
       Flip_Vertical => 2,
-      Flip_Horizontal_And_Vertical => (SDL_FLIP_HORIZONTAL | SDL_FLIP_VERTICAL));
+      Flip_Horizontal_And_Vertical => 3);
 
    type Surface_Object is null record;
    type Surface_Access is access all Surface_Object with

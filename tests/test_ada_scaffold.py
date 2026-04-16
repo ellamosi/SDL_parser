@@ -284,6 +284,30 @@ class AdaScaffoldTests(unittest.TestCase):
         self.assertIn("Scalemode_Linear => 1,", stub)
         self.assertIn("Scalemode_Pixelart => 2);", stub)
 
+    def test_render_package_stub_resolves_enum_literals_and_c_numeric_syntax(self):
+        stub = _render_package_stub(
+            "SDL.Raw.Test",
+            [
+                _symbol(
+                    c_name="SDL_TestEnum",
+                    kind="enum",
+                    header="SDL3/SDL_test.h",
+                    entries=[
+                        IRValueEntry(c_name="SDL_TEST_ALPHA", value="0x10u"),
+                        IRValueEntry(c_name="SDL_TEST_BETA", value="SDL_TEST_ALPHA"),
+                        IRValueEntry(
+                            c_name="SDL_TEST_GAMMA",
+                            value="(SDL_TEST_ALPHA | 0x01u)",
+                        ),
+                    ],
+                ),
+            ],
+        )
+
+        self.assertIn("Alpha => 16#10#,", stub)
+        self.assertIn("Beta => 16,", stub)
+        self.assertIn("Gamma => 17);", stub)
+
     def test_render_package_stub_comments_unsupported_bitflag_expressions(self):
         stub = _render_package_stub(
             "SDL.Raw.Mouse",
