@@ -310,6 +310,9 @@ Current status:
 - `SDL_video.h` is now targeted as `SDL.Raw.Video` instead of remaining in the
   deferred-header manifest, which makes it the third support-heavy family to
   move into real Ada package generation
+- `SDL_video.h` is also now checked into the Ada golden set, which extends
+  diff-based regression coverage deeper into the window/display support-heavy
+  path
 - `SDL_render.h` is now targeted as `SDL.Raw.Render` instead of remaining in
   the deferred-header manifest, which makes it the fourth support-heavy
   family to move into real Ada package generation

@@ -24,6 +24,7 @@ GOLDEN_FILES = (
     "sdl-raw-surface.ads",
     "sdl-raw-system.ads",
     "sdl-raw-thread.ads",
+    "sdl-raw-video.ads",
 )
 
 
